@@ -1,5 +1,5 @@
 # Windows PowerShell 5.1. Local publisher only. Never export the private key.
-param([switch]$NewKey,[string]$Binary='Shiqiao.exe',[string]$Version='1.1.1',[string]$Output='Shiqiao.update')
+param([switch]$NewKey,[string]$Binary='Shiqiao.exe',[string]$Version='1.2.0',[string]$Output='Shiqiao.update')
 $ErrorActionPreference='Stop'
 $pub=Join-Path $PSScriptRoot 'release_key.h'
 $cp=New-Object System.Security.Cryptography.CspParameters 24

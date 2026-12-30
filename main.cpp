@@ -237,9 +237,6 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
             v.redraw();
         }
         return 0;
-    case LocalModel::message:
-        v.receiveAI();
-        return 0;
     case Updates::message:
         if (auto result = Updates::completed.exchange(nullptr))
             v.gotUpdate(result);
@@ -248,7 +245,6 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
         DestroyWindow(h);
         return 0;
     case WM_DESTROY:
-        v.shutdownAI();
         Canvas::clearSprites();
         DeleteObject(v.paperBrush);
         DeleteObject(v.searchBrush);

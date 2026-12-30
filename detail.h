@@ -18,15 +18,11 @@ void View::detail(Canvas &c) {
         c.rule(D + 23, 81, B - 46, t.border);
         return;
     }
-    bool waiting = engine && queued.count(s.sourceKey);
-    S mode = s.customized(cfg) ? L"手动中文"
-             : waiting         ? L"正在补全"
-             : s.refined       ? L"本机 AI"
-             : s.generated()   ? L"自动中文"
-                               : L"中文显示";
+    bool review = s.needsReview && !s.customized(cfg);
+    S mode = s.customized(cfg) ? L"手动中文" : review ? L"待核对" : s.generated() ? L"自动中文" : L"中文显示";
     R chip{x, 10, 113, 27};
-    C color = waiting || s.generated() ? t.blue : t.muted;
-    c.box(chip, 9, over(CHINESE) ? t.side : waiting || s.generated() ? t.sel : t.bg);
+    C color = review ? t.detail : s.generated() ? t.blue : t.muted;
+    c.box(chip, 9, over(CHINESE) ? t.side : s.generated() && !review ? t.sel : t.bg);
     c.icon(L"globe", x + 9, 16, 15, color, 1.65f);
     c.text(mode, {x + 28, 10, 64, 27}, 12, color, 500, DT_CENTER);
     c.icon(L"down", x + 92, 17, 14, color, 1.8f);

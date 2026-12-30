@@ -64,11 +64,6 @@ void View::toggleRaw() {
         ShowWindow(raw, SW_HIDE);
         SetWindowTextW(raw, L"");
         SetFocus(win);
-        if (applyLater) {
-            S key = sel() ? sel()->key : L"";
-            applyLater = false;
-            rebuild(key);
-        }
     }
     redraw();
 }
@@ -320,10 +315,6 @@ void View::command(int a) {
         ShowWindow(note, SW_HIDE);
         ShowWindow(edit, SW_SHOW);
         modal = 0;
-        if (applyLater) {
-            applyLater = false;
-            rebuild(key);
-        }
         SetFocus(win);
         redraw();
         break;

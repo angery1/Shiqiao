@@ -11,10 +11,10 @@ try {
  }
  & windres 'app.rc' '-O' 'coff' '-o' 'app.o'
  if($LASTEXITCODE){throw 'Resource compilation failed'}
- & g++ @flags '-municode' '-mwindows' 'main.cpp' 'app.o' '-o' 'Shiqiao.exe' '-lgdiplus' '-lgdi32' '-lole32' '-lshell32' '-luuid' '-lcomctl32' '-ldwmapi' '-lwinhttp' '-lbcrypt' '-lwintrust' '-lcrypt32' '-liphlpapi' '-lws2_32'
+ & g++ @flags '-municode' '-mwindows' 'main.cpp' 'app.o' '-o' 'Shiqiao.exe' '-lgdiplus' '-lgdi32' '-lole32' '-lshell32' '-luuid' '-lcomctl32' '-ldwmapi' '-lwinhttp' '-lbcrypt'
  if($LASTEXITCODE){throw 'Compilation failed'}
  if($Probe){
-  & g++ @flags '-municode' 'probe.cpp' '-o' 'probe.exe' '-lbcrypt' '-lwinhttp'
+  & g++ @flags '-municode' 'probe.cpp' '-o' 'probe.exe'
   if($LASTEXITCODE){throw 'Probe compilation failed'}
  }
  Get-Item -LiteralPath '.\Shiqiao.exe' | Select-Object Name,Length

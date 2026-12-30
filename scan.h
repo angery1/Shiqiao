@@ -2,10 +2,9 @@
 #include "library.h"
 struct Library {
     std::vector<Skill> all;
-    std::set<S> seen, walked, denied, agModels;
+    std::set<S> seen, walked, denied, disabledAgPlugins;
     Dict plugins;
     LocalHints localHints;
-    ChineseCache cache;
     std::set<S> projectRoots;
     int errors = 0, walks = 0;
     S codex, claude, gemini;
@@ -155,7 +154,7 @@ struct Library {
     void plugdirs(const S &base, int app) {
         for (auto &pl : dirs(base)) {
             int k = Plugin;
-            if (app == 1 && agModels.count(lc(pl)))
+            if (app == 1 && disabledAgPlugins.count(lc(pl)))
                 k = Disabled;
             tree(base + L"\\" + pl + L"\\skills", app, k, pl, pl);
         }
@@ -339,7 +338,6 @@ struct Library {
     }
     void scan(const Settings &cfg) {
         *this = Library();
-        cache.load(cfg);
         localHints = readHints(parent(cfg.file) + L"\\labels.tsv");
         codex = root(L"CODEX_HOME", L"\\.codex");
         claude = root(L"CLAUDE_CONFIG_DIR", L"\\.claude");
@@ -353,7 +351,7 @@ struct Library {
         auto conf = jsonfile(gemini + L"\\config\\config.json");
         for (auto &p : conf.get(L"plugins").obj)
             if (p.second.get(L"enabled").val == L"false" || p.second.get(L"disabled").val == L"true")
-                agModels.insert(lc(p.first));
+                disabledAgPlugins.insert(lc(p.first));
         for (auto &n : V{L"config", L"antigravity", L"antigravity-ide", L"antigravity-cli"})
             agBase(gemini + L"\\" + n, Personal);
         tree(home() + L"\\.antigravity\\skills", 1, Personal);
@@ -381,7 +379,7 @@ struct Library {
         if (walks > 8000)
             errors++;
         for (auto &s : all)
-            present(s, localHints, cfg, cache);
+            present(s, localHints, cfg);
         // Do not keep absolute path indexes after building the in-memory view.
         seen.clear();
         walked.clear();

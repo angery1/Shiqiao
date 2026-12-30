@@ -23,8 +23,8 @@ int wmain(int argc, wchar_t **argv) {
         std::string u = utf8(num(s.app) + L"\t" + num(s.kind) + L"\t" + s.id + L"\t" + s.title + L"\t" +
                              s.cmd() + L"\t" + s.path + L"\t" + s.desc +
                              (detailed ? L"\t" + s.summary + L"\t" + s.category(c) + L"\t" +
-                                             (s.refined       ? L"local-ai"
-                                              : s.canImprove  ? L"pending"
+                                             (s.customized(c) ? L"manual"
+                                              : s.needsReview ? L"review"
                                               : s.generated() ? L"rules"
                                                               : L"existing")
                                        : L"") +

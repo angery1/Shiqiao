@@ -1,4 +1,5 @@
 """Run with Python 3 on Windows after Build.ps1 -Probe. Uses a temporary profile."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -101,6 +102,69 @@ class LibraryTest(TestCase):
         self.assertIn("不删除", rows["toolbox"][7])
         for path, data in original.items():
             self.assertEqual(path.read_bytes(), data)
+
+    def test_offline_descriptions_across_platforms(self):
+        examples = [
+            (".codex/skills/x", "workshop-fox", "Analyze research papers, compare methods "
+             "and summarize key findings.", "研究论文分析", ["方法", "主要发现"], "研究与数据"),
+            (".claude/skills/y", "moon", "Check reservations for overlapping dates and "
+             "suggest alternatives.", "预订冲突检查", ["预订日期", "备选"], "工具与自动化"),
+            (".gemini/config/skills/z", "bat", "Create a roadmap with project goals and milestones.",
+             "项目路线图", ["目标", "里程碑"], "思考与规划"),
+            (".codex/skills/r", "weave", "Extract tables from scanned PDF files and export them to CSV.",
+             "PDF 表格提取", ["扫描", "表格", "CSV"], "研究与数据"),
+            (".claude/skills/k", "letter", "Translate technical documents from English to Chinese "
+             "without losing equations.", "英译中", ["技术文档", "公式"], "写作与笔记"),
+            (".codex/skills/v", "speech", "Remove background noise and echo from speech in a video. "
+             "Do not use for still images.", "音频降噪", ["噪声", "回声"], "设计与演示"),
+            (".gemini/config/skills/l", "tuner", "Optimize SQL queries, examine query plans "
+             "and compare execution times.", "SQL 查询优化", ["执行计划", "耗时"], "开发与调试"),
+        ]
+        for folder, name, description, *_ in examples:
+            self.english(folder, name, description)
+        rows = self.scan(True)
+        for _, name, description, title, words, category in examples:
+            with self.subTest(name=name):
+                row = rows[name]
+                self.assertEqual(row[6], description)
+                self.assertEqual(row[3], title)
+                self.assertEqual(row[8:], [category, "rules"])
+                for word in words:
+                    self.assertIn(word, row[7])
+
+    def test_read_only_and_uncertain(self):
+        self.english(".codex/skills/s", "watcher", "Compare two directories and list new, changed, "
+                     "and removed files. Do not modify any files.")
+        self.english(".claude/skills/v", "xzyw", "Qxynopr viletal.")
+        rows = self.scan(True)
+        self.assertIn("不修改", rows["watcher"][7])
+        self.assertNotIn("清理", rows["watcher"][7])
+        self.assertEqual(rows["xzyw"][9], "review")
+        self.assertIn("待核对", rows["xzyw"][7])
+        self.assertIn("Qxynopr", rows["xzyw"][7])
+
+    def test_legacy_preferences_and_cache_are_ignored(self):
+        desc = "Check reservations for overlapping dates and suggest alternatives."
+        self.english(".codex/skills/p", "drift", desc)
+        fingerprint = hashlib.sha256(("zh1\ndrift\n\n\n" + desc).encode("utf8")).hexdigest()
+        cache = self.write("local/Shiqiao/chinese-v1.tsv",
+                           fingerprint + "\t1\t旧版名称\t这条描述不应该显示。\n")
+        original = cache.read_bytes()
+        for flag in ["1", "0"]:
+            self.write("local/Shiqiao/library.tsv", "localAI\t" + flag + "\n")
+            row = self.scan(True)["drift"]
+            self.assertEqual(row[3], "预订冲突检查")
+            self.assertEqual(row[8:], ["工具与自动化", "rules"])
+            self.assertEqual(original, cache.read_bytes())
+
+    def test_no_inference_in_release(self):
+        root = Path(__file__).resolve().parent
+        for filename in ["Shiqiao.exe", "probe.exe"]:
+            data = (root / filename).read_bytes()
+            for marker in ["llama-server", "Ollama", "gemma3", "chinese-v1.tsv", "localAI",
+                           "自动用本机 AI 补全", "127.0.0.1", "CreateProcessW", "CreateProcessA"]:
+                for encoding in ["utf8", "utf-16le"]:
+                    self.assertNotIn(marker.encode(encoding), data, (filename, marker))
 
     def test_language_override_and_change(self):
         folder = ".codex/skills/delta"

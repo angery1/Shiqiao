@@ -9,7 +9,7 @@
 #include <atomic>
 #include <memory>
 #ifndef SHIQIAO_VERSION
-#define SHIQIAO_VERSION "1.1.1"
+#define SHIQIAO_VERSION "1.2.0"
 #endif
 namespace Updates {
 using Bytes = std::string;

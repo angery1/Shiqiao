@@ -1,6 +1,7 @@
 #pragma once
 #include "base.h"
 #include "zh_terms.h"
+#include "zh_patterns.h"
 #include <array>
 #include <unordered_map>
 namespace Chinese {
@@ -9,10 +10,6 @@ inline bool han(wchar_t c) {
 }
 inline bool chinese(const S &s) {
     return std::any_of(s.begin(), s.end(), han);
-}
-inline bool english(const S &s) {
-    return std::any_of(s.begin(), s.end(),
-                       [](wchar_t c) { return (c >= L'A' && c <= L'Z') || (c >= L'a' && c <= L'z'); });
 }
 inline bool nativeSummary(const S &s) {
     auto h = std::count_if(s.begin(), s.end(), han);
@@ -107,6 +104,21 @@ inline S tokenize(const S &text, size_t limit) {
             out += L' ';
         last = c;
     }
+    // Split CamelCase identifiers while preserving familiar acronyms and product names.
+    static const std::pair<const wchar_t *, const wchar_t *> aliases[] = {
+        {L" ar xiv ", L" arxiv "},           {L" la te x ", L" latex "},
+        {L" la tex ", L" latex "},           {L" web p ", L" webp "},
+        {L" type script ", L" typescript "}, {L" java script ", L" javascript "},
+        {L" you tube ", L" youtube "},       {L" open street map ", L" openstreetmap "},
+        {L" bib te x ", L" bibtex "},        {L" bib tex ", L" bibtex "},
+        {L" power shell ", L" powershell "}, {L" power point ", L" powerpoint "},
+        {L" git hub ", L" github "},         {L" my sql ", L" mysql "},
+        {L" postgre sql ", L" postgresql "}, {L" sq lite ", L" sqlite "},
+        {L" geo json ", L" geojson "}};
+    out = L" " + out + L" ";
+    for (auto &a : aliases)
+        if (out.find(a.first) != S::npos)
+            out = replace(out, a.first, a.second);
     return trim(out);
 }
 struct Terms {
@@ -115,7 +127,6 @@ struct Terms {
     std::vector<std::pair<int, Noun>> topics;
     std::vector<std::pair<int, Verb>> actions;
     std::array<int, 6> scores{};
-    int useful = 0;
     explicit Terms(const S &text, int weight, size_t limit) {
         auto &lex = dict();
         line = tokenize(text, limit);
@@ -137,11 +148,13 @@ struct Terms {
                 auto term = phrase + token;
                 auto a = lex.objects.find(term);
                 auto b = lex.actions.find(term);
-                if (a == lex.objects.end() && b == lex.actions.end()) {
+                if (a == lex.objects.end() || b == lex.actions.end()) {
                     auto stem = lex.stem(token);
                     if (token != stem) {
-                        a = lex.objects.find(phrase + stem);
-                        b = lex.actions.find(phrase + stem);
+                        if (a == lex.objects.end())
+                            a = lex.objects.find(phrase + stem);
+                        if (b == lex.actions.end())
+                            b = lex.actions.find(phrase + stem);
                     }
                 }
                 phrase += token;
@@ -154,19 +167,24 @@ struct Terms {
                     verbLen = j - i + 1;
                 }
             }
-            if (i > through && nounLen) {
+            bool command = i == 0 && verbLen && nounLen == 1 && words.size() > 1 &&
+                           (words[i] == L"build" || words[i] == L"design" || words[i] == L"plan" ||
+                            words[i] == L"test" || words[i] == L"schedule" || words[i] == L"archive" ||
+                            words[i] == L"report" || words[i] == L"tag");
+            if (i > through && nounLen && !command) {
                 through = i + nounLen - 1;
                 if (counted.insert(noun.word).second) {
                     topics.emplace_back(i, noun);
                     scores[noun.category] += noun.weight * weight + (i < 8 ? 1 : 0);
-                    if (noun.weight > 1)
-                        ++useful;
                 }
             }
             if (i > verbEnd && verbLen) {
                 verbEnd = i + verbLen - 1;
                 bool neg = i > 0 && (words[i - 1] == L"not" || words[i - 1] == L"never" ||
-                                     words[i - 1] == L"without" || words[i - 1] == L"no");
+                                     words[i - 1] == L"without" || words[i - 1] == L"no" ||
+                                     words[i - 1] == L"avoid" || words[i - 1] == L"avoids");
+                if (words[i] == L"removed" || words[i] == L"deleted" || words[i] == L"changed")
+                    neg = true;
                 if (!neg)
                     actions.emplace_back(i, verb);
             }
@@ -179,6 +197,12 @@ struct Terms {
         }
     }
     bool contains(const S &s) const { return has(line, L" " + s + L" "); }
+    bool action(const S &s) const {
+        for (auto &a : actions)
+            if (a.second.label == s)
+                return true;
+        return false;
+    }
     bool topic(const S &s) const {
         for (auto &a : topics)
             if (a.second.word == s)
@@ -203,11 +227,6 @@ struct Terms {
                 return a.second;
         return {};
     }
-};
-struct Result {
-    S title, summary;
-    int cat = 5;
-    bool clear = false, specific = false, detailed = false;
 };
 inline S join(const V &parts, const S &sep = L"、") {
     S r;
@@ -248,17 +267,20 @@ inline S usefulPart(S s) {
     s = flat(s);
     S lower = lc(s);
     for (auto &boundary : {L" use when", L" use this skill when", L" triggers:", L" trigger:", L" examples:",
-                           L" not for:", L" do not use when", L" invoke when"}) {
+                           L" not for:", L" do not use", L" invoke when", L" use for requests",
+                           L" use whenever", L" don't use", L" not intended for", L" including ",
+                           L" for example,", L" such as ", L" — ", L" always use ", L" not suitable for "}) {
         size_t pos = lower.find(boundary);
-        if (pos >= 24 && pos != S::npos) {
+        if (pos >= 20 && pos != S::npos) {
             s.resize(pos);
             lower.resize(pos);
         }
     }
-    for (auto &prefix :
-         {L"use this skill when the user wants to ", L"use this skill when ", L"use this skill to ",
-          L"use when the user wants to ", L"use when ", L"this skill helps you ",
-          L"this skill is designed to ", L"this skill ", L"this tool "}) {
+    for (auto &prefix : {L"use this skill when the user wants to ", L"use this skill when you need to ",
+                         L"use this skill when ", L"use this skill to ", L"when the user wants to ",
+                         L"use when you need to ", L"when asked to ", L"a tool to ", L"a skill for ",
+                         L"use when the user wants to ", L"use when ", L"this skill helps you ",
+                         L"this skill is designed to ", L"this skill ", L"this tool "}) {
         if (starts(lower, prefix)) {
             s = s.substr(wcslen(prefix));
             break;
@@ -281,6 +303,12 @@ inline Result translate(const S &id, const S &display, const S &description, con
                 return true;
         return false;
     };
+    auto action = [&](const S &s) {
+        return text.action(s) || small.action(s) || (text.actions.empty() && heading.action(s));
+    };
+    auto compound = describe(topic, any, action);
+    if (!compound.title.empty())
+        return compound;
     if (any(L"refactor|refactoring|bug|debug|compiler|lint|debugger|pull request|test suite|code review|unit "
             L"tests|backend|ci cd|git branches|deploy|deployment|rust"))
         add(1, 23);
@@ -300,14 +328,10 @@ inline Result translate(const S &id, const S &display, const S &description, con
     auto best = std::max_element(scores.begin(), scores.end());
     Result r;
     r.cat = (*best) ? int(best - scores.begin()) : 5;
-    int runner = 0;
-    for (int i = 0; i < 6; ++i)
-        if (i != r.cat)
-            runner = std::max(runner, scores[i]);
-    r.clear = *best >= 12 && *best - runner >= 6;
     auto named = heading.best(), mentioned = text.best(), quick = small.best();
     Noun what = named;
-    if (what.weight < 4 || (mentioned.weight > what.weight && mentioned.category == r.cat))
+    if (what.weight < 4 || (mentioned.weight > what.weight && mentioned.category == r.cat) ||
+        (named.weight <= 4 && mentioned.weight >= 4 && !text.actions.empty() && !text.topic(named.word)))
         what = mentioned;
     if (what.weight < 4 && quick.weight > what.weight)
         what = quick;
@@ -318,14 +342,10 @@ inline Result translate(const S &id, const S &display, const S &description, con
         verb = small.verb();
     if (verb.label.empty())
         verb = heading.verb();
-    r.specific = what.weight >= 4;
-    auto set = [&](int cat, S name, S summary, bool complete = true) {
+    auto set = [&](int cat, S name, S summary) {
         r.cat = cat;
         r.title = std::move(name);
         r.summary = std::move(summary);
-        r.clear = true;
-        r.specific = true;
-        r.detailed = complete;
         return r;
     };
     if (topic(L"书签") && any(L"duplicate|duplicates|deduplicate|dedupe")) {
@@ -343,8 +363,7 @@ inline Result translate(const S &id, const S &display, const S &description, con
     }
     if (topic(L"语音合成") || (topic(L"文本") && topic(L"文字配音"))) {
         return set(3, L"文本转语音",
-                   says(L"voices") ? L"用不同的声音将文字朗读成音频。" : L"将文本合成为语音。",
-                   body.size() < 80);
+                   says(L"voices") ? L"用不同的声音将文字朗读成音频。" : L"将文本合成为语音。");
     }
     if (topic(L"对比度") || topic(L"配色对比度")) {
         if (!topic(L"品牌配色") && !topic(L"配色方案") &&
@@ -381,14 +400,19 @@ inline Result translate(const S &id, const S &display, const S &description, con
               (topic(L"合并请求") ? L"合并请求" : L"代码改动");
         if (topic(L"竞态条件"))
             s += L"，排查竞态条件";
+        else if (any(L"regression|regressions"))
+            s += L"，排查回归问题";
         else if (topic(L"缺陷") || topic(L"错误"))
             s += L"，查找潜在错误";
         if (topic(L"单元测试"))
             s += any(L"suggest|propose|recommend") ? L"，给出单元测试建议" : L"，关注单元测试";
         else if (topic(L"测试覆盖率"))
             s += L"，检查测试覆盖率";
-        return set(1, together(lang, topic(L"合并请求") ? L"合并请求审查" : L"代码审查"), s + L"。",
-                   s.size() > 13);
+        else if (any(L"missing tests|untested"))
+            s += L"，指出缺少测试的部分";
+        if (any(L"recommend fixes|suggest fixes|propose fixes"))
+            s += L"，给出修复建议";
+        return set(1, together(lang, topic(L"合并请求") ? L"合并请求审查" : L"代码审查"), s + L"。");
     }
     if ((topic(L"Git 分支") || (topic(L"Git") && topic(L"分支"))) &&
         any(L"stale|unused|obsolete|inactive|old")) {
@@ -419,7 +443,7 @@ inline Result translate(const S &id, const S &display, const S &description, con
             s += L"，导出到 Excel 表格";
         else if (topic(L"CSV 表格"))
             s += L"，导出为 CSV 文件";
-        return set(4, item + L"信息提取", s + L"。", s.size() > 15);
+        return set(4, item + L"信息提取", s + L"。");
     }
     if (topic(L"卫星轨迹") || ((topic(L"卫星") || topic(L"卫星切换")) && topic(L"轨迹"))) {
         S s = (any(L"plot|plots|draw|visualize|draws") ? L"绘制" : L"分析") + S(L"卫星轨迹");
@@ -427,13 +451,13 @@ inline Result translate(const S &id, const S &display, const S &description, con
             s += L"，对比信噪比";
         if (topic(L"卫星切换") || says(L"handover"))
             s += topic(L"地面站") ? L"，按地面站汇总切换情况" : L"，汇总切换情况";
-        return set(4, L"卫星轨迹分析", s + L"。", s.size() > 13);
+        return set(4, L"卫星轨迹分析", s + L"。");
     }
     if (topic(L"星表") && any(L"match|matching|cross match")) {
         S s = says(L"sky position") ? L"按天球位置交叉匹配星表" : L"对不同星表进行交叉匹配";
         if (any(L"duplicate|duplicates"))
             s += L"，报告可能重复的天体";
-        return set(4, L"星表交叉匹配", s + L"。", s.size() > 15);
+        return set(4, L"星表交叉匹配", s + L"。");
     }
     if ((topic(L"数据库") || topic(L"PostgreSQL") || topic(L"MySQL") || topic(L"SQLite")) &&
         any(L"back up|backup|backs up|backups") && any(L"restore|restored|restorable|recover|recovery")) {
@@ -455,13 +479,12 @@ inline Result translate(const S &id, const S &display, const S &description, con
             s += says(L"wcag") ? L"，按 WCAG 检查对比度" : L"，检查颜色对比度";
         if (says(L"export") && says(L"design tokens"))
             s += L"，导出设计变量";
-        return set(3, title + L"生成", s + L"。", s.size() > 16);
+        return set(3, title + L"生成", s + L"。");
     }
     if (topic(L"电池寿命") && any(L"predict|predicts|prediction|estimate|estimates")) {
         S s = topic(L"曲线") ? (says(L"discharge") ? L"根据充放电曲线" : L"根据观测曲线") : L"";
         return set(4, L"电池寿命预测",
-                   s + L"预测" + (topic(L"锂电池") ? L"锂离子电池" : L"电池") + L"的剩余使用寿命。",
-                   !s.empty());
+                   s + L"预测" + (topic(L"锂电池") ? L"锂离子电池" : L"电池") + L"的剩余使用寿命。");
     }
     if ((topic(L"重复文件") || (topic(L"文件") && any(L"duplicates|duplicate|dedupe|deduplicate")))) {
         bool drop = any(L"remove|delete|deletes|removes") && !any(L"never|without|not|no|read only");
@@ -472,7 +495,7 @@ inline Result translate(const S &id, const S &display, const S &description, con
             s += L"，清理重复项";
         else if (any(L"without deleting|never delete|read only|do not delete|no deletion"))
             s += L"，不删除原文件";
-        return set(5, drop ? L"重复文件清理" : L"重复文件查找", s + L"。", s.size() > 15);
+        return set(5, drop ? L"重复文件清理" : L"重复文件查找", s + L"。");
     }
     if ((topic(L"文献检索") || topic(L"研究论文") || topic(L"论文") || topic(L"文献")) &&
         any(L"search|find|retrieve|searches|finds|look up")) {
@@ -481,18 +504,21 @@ inline Result translate(const S &id, const S &display, const S &description, con
             s += L"，概括研究要点";
         if (says(L"bibtex"))
             s += L"，整理 BibTeX 引用";
-        return set(4, says(L"arxiv") ? L"arXiv 论文检索" : L"文献检索", s + L"。", s.size() > 18);
+        return set(4, says(L"arxiv") ? L"arXiv 论文检索" : L"文献检索", s + L"。");
     }
     if (topic(L"文件名") || topic(L"文件") || topic(L"照片")) {
         if (verb.label == L"重命名" || any(L"rename|renames|renaming|renamer")) {
             S obj = topic(L"照片") ? L"照片" : L"文件";
-            S s = any(L"date|dates|timestamp|timestamps") ? L"按日期" : L"";
+            S s = any(L"creation date|date created")        ? L"按创建日期"
+                  : says(L"exif")                           ? L"按 EXIF 信息"
+                  : any(L"date|dates|timestamp|timestamps") ? L"按日期"
+                                                            : L"";
             if (any(L"batch|bulk|multiple"))
                 s += L"批量";
             s += L"重命名" + obj;
             if (any(L"preview|dry run"))
                 s += L"，可先预览改名结果";
-            return set(5, obj + L"重命名", s + L"。", s.size() >= 12);
+            return set(5, obj + L"重命名", s + L"。");
         }
     }
     V formats;
@@ -520,22 +546,28 @@ inline Result translate(const S &id, const S &display, const S &description, con
         S s = together(together(L"将", formats[0]), together(L"转换为", formats[1]));
         if (any(L"preserve|preserving|keep|keeping") && topic(L"布局"))
             s += L"，保留原有布局";
+        else if (any(L"preserve|preserving|keep|keeping") && topic(L"表格") &&
+                 any(L"formatting|formats|format"))
+            s += L"，保留表格和原有格式";
         return set((a == L"PPT" || b == L"PPT")                                     ? 3
                    : (a == L"Excel" || b == L"Excel" || b == L"CSV" || a == L"CSV") ? 4
                                                                                     : 2,
-                   a + L" 转 " + b, s + L"。", body.size() < 85);
+                   a + L" 转 " + b, s + L"。");
     }
     if (topic(L"文献综述"))
-        return set(4, L"文献综述", L"围绕研究主题梳理相关文献，整理综述。", false);
+        return set(4, L"文献综述", L"围绕研究主题梳理相关文献，整理综述。");
     S object = what.word;
-    if (!r.specific || object.empty() || object == L"工具") {
+    if (what.weight < 4 || object.empty() || object == L"工具") {
+        r.uncertain = true;
         static const V types = {L"规划助手", L"开发助手", L"写作助手", L"设计助手", L"研究助手", L"实用工具"};
         S base = compact(display.empty() ? id : display, 22);
         if (chinese(base))
             r.title = base;
         else
             r.title = types[r.cat] + L" · " + base;
-        r.summary = L"尚未识别具体用途。请查看原文或编辑中文简介。";
+        r.summary = body.empty() && brief.empty()
+                        ? L"缺少功能说明。可按 Ctrl + F2 添加中文简介。"
+                        : L"用途待核对。原文节选「" + compact(body.empty() ? brief : body, 94) + L"」";
         return r;
     }
     S noun = shortForm(object);
@@ -588,14 +620,16 @@ inline Result translate(const S &id, const S &display, const S &description, con
         S s = says(L"playwright") ? L"用 Playwright 测试网页应用" : L"测试网页应用";
         if (topic(L"截图") || topic(L"浏览器截图"))
             s += L"，保存浏览器截图";
-        return set(1, L"网页应用测试", s + L"。", s.size() > 14);
+        return set(1, L"网页应用测试", s + L"。");
     }
     if (verb.label == L"翻译" && topic(L"英文") && topic(L"中文") && any(L"into chinese|to chinese")) {
         bool paper = topic(L"论文") || topic(L"研究论文");
-        S s = paper ? L"将英文论文翻译成中文" : L"将英文内容翻译成中文";
-        if (topic(L"数学公式") && any(L"keep|preserve|retain"))
+        S s = paper                ? L"将英文论文翻译成中文"
+              : topic(L"技术文档") ? L"将英文技术文档翻译成中文"
+                                   : L"将英文内容翻译成中文";
+        if (topic(L"数学公式") && any(L"keep|preserve|retain|preserving|without losing"))
             s += L"，保留原有公式";
-        return set(2, paper ? L"论文英译中" : L"英译中", s + L"。", body.size() < 80);
+        return set(2, paper ? L"论文英译中" : L"英译中", s + L"。");
     }
     if (any(L"batch|bulk") && !has(r.summary, L"批量"))
         r.summary = L"批量" + r.summary;
@@ -626,9 +660,6 @@ inline Result translate(const S &id, const S &display, const S &description, con
     if (!chinese(r.title))
         r.title += L" 助手";
     r.summary += L"。";
-    r.specific = what.weight >= 4 && verb.label != L"助手" && noun != L"工具";
-    r.detailed = r.specific && r.clear && r.summary.size() >= 10 && body.size() < 55 && text.useful <= 2 &&
-                 text.actions.size() <= 1 && chinese(object);
     return r;
 }
 } // namespace Chinese
