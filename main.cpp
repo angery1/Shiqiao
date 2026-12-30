@@ -108,6 +108,7 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
         return HTCLIENT;
     }
     case WM_DPICHANGED: {
+        Canvas::clearSprites();
         v.zoom = HIWORD(w) / 96.f;
         RECT r = *(RECT *)l;
         SetWindowPos(h, nullptr, r.left, r.top, r.right - r.left, r.bottom - r.top,
@@ -137,7 +138,7 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(h, &ps);
         if (v.edit)
-            v.paint(dc);
+            v.paint(dc, ps.rcPaint);
         EndPaint(h, &ps);
         return 0;
     }
@@ -217,17 +218,13 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
             return 0;
         }
         int id = v.hit(mx, my);
-        if (v.hover != id) {
-            v.hover = id;
-            v.redraw();
-        }
+        v.setHover(id);
         SetCursor(LoadCursorW(nullptr, id ? IDC_HAND : IDC_ARROW));
         return 0;
     }
     case WM_MOUSELEAVE:
         v.tracking = false;
-        v.hover = NONE;
-        v.redraw();
+        v.setHover(NONE);
         return 0;
     case WM_TIMER:
         if (w == 1) {
@@ -244,6 +241,7 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
         DestroyWindow(h);
         return 0;
     case WM_DESTROY:
+        Canvas::clearSprites();
         DeleteObject(v.paperBrush);
         DeleteObject(v.searchBrush);
         PostQuitMessage(0);

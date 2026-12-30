@@ -158,6 +158,34 @@ struct View {
     int listH() const { return H - top - 33; }
     int listMax() const { return std::max(0, size() * rowh - listH()); }
     void redraw() { InvalidateRect(win, nullptr, FALSE); }
+    void redraw(R area) {
+        RECT r{p(area.x - 2), p(area.y - 2), p(area.x + area.w + 2), p(area.y + area.h + 2)};
+        InvalidateRect(win, &r, FALSE);
+    }
+    void redrawControl(int id) {
+        if (!id || id == SEARCH)
+            return;
+        for (auto &h : hits)
+            if (h.id == id) {
+                redraw(h.r);
+                break;
+            }
+    }
+    void setHover(int id) {
+        if (hover != id) {
+            redrawControl(hover);
+            hover = id;
+            redrawControl(id);
+        }
+    }
+    void redrawScrollArea(int which) {
+        if (which == SCROLLLIST)
+            redraw({L, top, M, listH()});
+        else if (which == SCROLLSIDE)
+            redraw({0, 70, L, H - 132});
+        else
+            redraw({D, 43, B, H - 43});
+    }
     int hit(int x, int y) const {
         for (auto i = hits.rbegin(); i != hits.rend(); ++i)
             if (i->r.contains(x, y))
@@ -357,7 +385,8 @@ struct View {
     void sidebar(Canvas &c) {
         c.block({0, 0, L, H}, t.rail);
         c.rule(L - 1, 0, H, t.border, true);
-        logo(c.g, p(21), p(22), p(32));
+        if (c.touches({21, 22, 32, 32}))
+            logo(c.g, c.px(21), c.py(22), p(32));
         c.text(L"拾巧", {63, 15, 53, 45}, 21, t.ink, 700);
         c.text(L"Shiqiao", {113, 20, L - 117, 40}, 13, t.muted, 500);
         int edge = H - 62, y = 73 - sideY;
@@ -474,12 +503,12 @@ struct View {
         scrollBar(c, D - 7, top, listH() - 2, offset, listMax(), SCROLLLIST);
         c.rule(L, H - 33, M - 1, t.border);
         c.circle(L + 22, H - 20, 7, db.errors ? 0xff962e : 0x28b880);
-        c.text(db.errors ? L"有目录未读取" : L"已扫描本机  ·  启动时自动更新", {L + 36, H - 33, M - 85, 33},
+        c.text(db.errors ? L"有目录未读取" : L"已扫描本机  ·  启动时刷新技能", {L + 36, H - 33, M - 85, 33},
                12, t.muted);
         button(c, {D - 45, H - 30, 28, 27}, REFRESH, L"refresh", 15);
     }
     void detail(Canvas &c);
-    void paint(HDC screen);
+    void paint(HDC screen, RECT damage);
     void command(int a);
     void popFolder();
     void popCategory();

@@ -117,20 +117,31 @@ void View::detail(Canvas &c) {
     infoMax = std::max(0, y + infoY - H);
     scrollBar(c, W - 7, 46, H - 51, infoY, infoMax, SCROLLDETAIL);
 }
-void View::paint(HDC screen) {
+void View::paint(HDC screen, RECT damage) {
     RECT r;
     GetClientRect(win, &r);
     if (!r.right || !r.bottom)
         return;
+    if (IsRectEmpty(&damage))
+        damage = r;
     HDC mem = CreateCompatibleDC(screen);
-    HBITMAP buf = CreateCompatibleBitmap(screen, r.right, r.bottom);
-    auto old = SelectObject(mem, buf);
+    int width = damage.right - damage.left, height = damage.bottom - damage.top;
+    BITMAPINFO bi{};
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = width;
+    bi.bmiHeader.biHeight = -height;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    void *pixels = nullptr;
+    HBITMAP buf = CreateDIBSection(mem, &bi, DIB_RGB_COLORS, &pixels, nullptr, 0);
     if (!buf) {
         DeleteDC(mem);
         return;
     }
+    auto old = SelectObject(mem, buf);
     {
-        Canvas c(mem, zoom, fonts);
+        Canvas c(mem, zoom, fonts, damage);
         hits.clear();
         c.block({0, 0, W + 2, H + 2}, t.canvas);
         sidebar(c);
@@ -159,7 +170,7 @@ void View::paint(HDC screen) {
             hot({x + 261, y + 137, 87, 36}, SAVEEDIT);
         }
     }
-    BitBlt(screen, 0, 0, r.right, r.bottom, mem, 0, 0, SRCCOPY);
+    BitBlt(screen, damage.left, damage.top, width, height, mem, 0, 0, SRCCOPY);
     SelectObject(mem, old);
     DeleteObject(buf);
     DeleteDC(mem);

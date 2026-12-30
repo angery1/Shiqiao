@@ -385,20 +385,27 @@ void View::key(int k, bool ctrl) {
 void View::wheel(int x, int delta) {
     if (modal)
         return;
+    int old = sideY + offset + infoY;
     if (x < L)
         sideY = std::clamp(sideY - delta * 72 / 120, 0, sideMax);
     else if (x < D)
         offset = std::clamp(offset - delta * rowh * 2 / 120, 0, listMax());
     else if (!inRaw)
         infoY = std::clamp(infoY - delta * 58 / 120, 0, infoMax);
-    hover = 0;
-    redraw();
+    if (old != sideY + offset + infoY) {
+        setHover(NONE);
+        redrawScrollArea(x < L ? SCROLLSIDE : x < D ? SCROLLLIST : SCROLLDETAIL);
+    }
 }
 void View::scrollTo(int y) {
     int &value = drag == SCROLLSIDE ? sideY : drag == SCROLLLIST ? offset : infoY;
     int maximum = drag == SCROLLSIDE ? sideMax : drag == SCROLLLIST ? listMax() : infoMax;
     int h = drag == SCROLLSIDE ? H - 140 : drag == SCROLLLIST ? listH() - 2 : H - 51;
     int hh = std::max(28, h * h / std::max(1, h + maximum));
-    value = std::clamp(dragValue + int((double)(y - startDrag) * maximum / std::max(1, h - hh)), 0, maximum);
-    redraw();
+    int next =
+        std::clamp(dragValue + int((double)(y - startDrag) * maximum / std::max(1, h - hh)), 0, maximum);
+    if (value != next) {
+        value = next;
+        redrawScrollArea(drag);
+    }
 }
