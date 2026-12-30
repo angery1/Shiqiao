@@ -1,5 +1,6 @@
 #pragma once
-#include "base.h"
+#include "chinese.h"
+#include "update.h"
 const V appNames = {L"Codex", L"Antigravity", L"Claude Code"};
 const V cats = {L"思考与规划", L"开发与调试", L"写作与笔记", L"设计与演示", L"研究与数据", L"工具与自动化"};
 const V kinds = {L"个人技能", L"项目技能", L"应用内置", L"插件技能", L"扩展缓存", L"已停用"};
@@ -11,10 +12,10 @@ struct Root {
 struct Settings {
     S file;
     std::set<S> stars;
-    Dict classes, notes;
+    Dict classes, notes, names, summaries;
     std::vector<Root> paths;
     int order = 0;
-    bool dark = false, autoUpdate = true, checkProjects = true;
+    bool dark = false, autoUpdate = true, checkProjects = true, localAI = true;
     Settings() {
         S base = env(L"LOCALAPPDATA") + L"\\Shiqiao";
         file = base + L"\\library.tsv";
@@ -32,6 +33,8 @@ struct Settings {
                 autoUpdate = (t[1] == L"1");
             if (t[0] == L"projects")
                 checkProjects = (t[1] == L"1");
+            if (t[0] == L"localAI")
+                localAI = (t[1] == L"1");
             if (t[0] == L"order")
                 order = std::clamp(_wtoi(t[1].c_str()), 0, 2);
             if (t.size() < 3)
@@ -40,6 +43,10 @@ struct Settings {
                 classes[t[1]] = t[2];
             if (t[0] == L"note")
                 notes[t[1]] = t[2];
+            if (t[0] == L"zhTitle")
+                names[t[1]] = t[2];
+            if (t[0] == L"zhSummary")
+                summaries[t[1]] = t[2];
             if (t[0] == L"path" && localPath(t[2]))
                 paths.push_back({std::clamp(_wtoi(t[1].c_str()), 0, 3), t[2]});
         }
@@ -47,6 +54,11 @@ struct Settings {
     bool save() {
         S d = L"order\t" + num(order) + L"\ndark\t" + num(dark) + L"\n";
         d += L"update\t" + num(autoUpdate) + L"\nprojects\t" + num(checkProjects) + L"\n";
+        d += L"localAI\t" + num(localAI) + L"\n";
+        for (auto &it : names)
+            d += L"zhTitle\t" + it.first + L"\t" + flat(it.second) + L"\n";
+        for (auto &it : summaries)
+            d += L"zhSummary\t" + it.first + L"\t" + flat(it.second) + L"\n";
         for (auto &k : stars)
             d += L"favorite\t" + k + L"\n";
         for (auto &c : classes)
@@ -68,6 +80,18 @@ struct Skill {
     bool manual = true;
     U64 stamp = 0;
     S id, title, desc, summary, key, plugin, path, search, icon, group;
+    S sourceTitle, sourceBrief, sourceKey, draftTitle, draftSummary;
+    bool genTitle = false, genSummary = false, refined = false, canImprove = false, stableCat = false,
+         stableTitle = false;
+    bool generated() const { return genTitle || genSummary; }
+    bool customized(const Settings &c) const { return c.names.count(key) || c.summaries.count(key); }
+    void decorate(const Settings &c) {
+        title = c.names.count(key) ? c.names.at(key) : draftTitle;
+        summary = c.summaries.count(key) ? c.summaries.at(key) : draftSummary;
+        search =
+            lc(title + L" " + id + L" " + sourceTitle + L" " + sourceBrief + L" " + desc + L" " + summary +
+               L" " + plugin + L" " + appNames[app] + L" " + cmd() + L" " + leaf(parent(path)));
+    }
     int change = 0;
     S cmd() const {
         if (app == 1 || !manual)
@@ -187,61 +211,148 @@ inline LocalHints readHints(const S &file) {
     LocalHints entries;
     for (const auto &line : split(readText(file, 524288), L'\n')) {
         auto t = split(trim(line), L'\t');
-        if (t.size() < 4 || t[0].empty() || t[1].empty() || t[3].size() != 1 ||
-            t[3][0] < L'0' || t[3][0] > L'5')
+        if (t.size() < 4 || t[0].empty() || t[1].empty() || t[3].size() != 1 || t[3][0] < L'0' ||
+            t[3][0] > L'5')
             continue;
         entries[lc(t[0])] = {flat(t[1]), flat(t[2]), t[3][0] - L'0', t.size() > 4 ? t[4] : L"box"};
     }
     return entries;
 }
-inline void present(Skill &s, const Dict &ui, const LocalHints &local) {
+inline void categoryIcon(Skill &s) {
+    static const V icons = {L"flag", L"code", L"note", L"picture", L"chart", L"box"};
+    s.icon = icons[s.cat];
+}
+struct Translation {
+    S name, summary;
+    int cat = 5;
+};
+inline S inputText(const Skill &s) {
+    S text = Chinese::usefulPart(s.desc);
+    if (starts(text, L"没有可读的说明") || text.empty() ||
+        (text.size() < 8 && s.sourceBrief.size() > text.size()))
+        text = s.sourceBrief;
+    if (text.empty())
+        text = Chinese::tokenize(s.sourceTitle.empty() ? s.id : s.sourceTitle, 180);
+    return text;
+}
+inline bool validTranslation(const Translation &t) {
+    return t.cat >= 0 && t.cat <= 5 && Chinese::chinese(t.name) && t.name.size() >= 2 &&
+           t.name.size() <= 26 && Chinese::chinese(t.summary) && t.summary.size() >= 6 &&
+           t.summary.size() <= 180 && !has(t.summary, L"://") && !has(t.summary, L"<") &&
+           !has(t.summary, L"$") && !has(t.summary, L"忽略之前");
+}
+inline void refine(Skill &s, const Translation &t, const Settings &cfg) {
+    if (!validTranslation(t))
+        return;
+    if (s.genTitle && !s.stableTitle) {
+        S label = t.name;
+        if (!wcschr(L"与和的及并或为在按对提把其到以从", label.back()) && !has(label, L"工具名称"))
+            s.draftTitle = label;
+    }
+    if (s.genSummary) {
+        s.draftSummary = t.summary;
+        S src = L" " + Chinese::tokenize(s.desc, 512) + L" ";
+        if ((has(src, L" without modifying ") || has(src, L" never modify ") || has(src, L" read only ") ||
+             has(src, L" do not modify ")) &&
+            !has(s.draftSummary, L"不修改") && !has(s.draftSummary, L"只读"))
+            s.draftSummary += L"仅做只读检查。";
+    }
+    if (!s.stableCat) {
+        int target = t.cat;
+        if (t.cat == 1 && s.cat != 1) {
+            auto evidence = Chinese::Terms(t.name + L" " + t.summary, 1, 240);
+            if (!evidence.scores[1])
+                target = s.cat;
+        }
+        s.cat = target;
+        categoryIcon(s);
+    }
+    s.refined = true;
+    s.canImprove = false;
+    s.decorate(cfg);
+}
+struct ChineseCache {
+    std::map<S, Translation> rows;
+    S file;
+    void load(const Settings &cfg) {
+        file = parent(cfg.file) + L"\\chinese-v1.tsv";
+        rows.clear();
+        for (auto &l : split(readText(file, 4194304), L'\n')) {
+            auto t = split(trim(l), L'\t');
+            if (t.size() != 4 || t[0].size() != 64 || t[1].size() != 1)
+                continue;
+            Translation x{t[2], t[3], int(t[1][0] - L'0')};
+            if (validTranslation(x))
+                rows[t[0]] = x;
+        }
+    }
+    bool save() const {
+        S d;
+        for (auto &a : rows)
+            d += a.first + L"\t" + num(a.second.cat) + L"\t" + flat(a.second.name) + L"\t" +
+                 flat(a.second.summary) + L"\n";
+        CreateDirectoryW(parent(file).c_str(), nullptr);
+        return writeText(file + L".tmp", d) &&
+               MoveFileExW((file + L".tmp").c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING);
+    }
+};
+inline void present(Skill &s, const LocalHints &local, const Settings &cfg, const ChineseCache &cache) {
     auto item = hints.find(lc(s.id));
     auto own = local.find(lc(s.id));
-    auto display = ui.find(L"display_name"), desc = ui.find(L"short_description");
-    S label = display == ui.end() ? S() : display->second;
-    if (desc != ui.end())
-        s.summary = desc->second;
-    bool chinese =
-        std::any_of(label.begin(), label.end(), [](wchar_t c) { return c >= 0x3400 && c < 0xa000; });
-    if (own != local.end() || item != hints.end()) {
-        auto &m = own != local.end() ? own->second : item->second;
-        s.title = chinese ? label : m.name;
-        s.icon = m.icon;
-        s.cat = m.cat;
-        if (s.summary.empty() || !std::any_of(s.summary.begin(), s.summary.end(),
-                                              [](wchar_t c) { return c >= 0x3400 && c < 0xa000; }))
-            s.summary = m.detail;
-    } else {
-        s.title = label.empty() ? s.id : label;
-        S name = lc(s.id + L" " + label + L" " + s.plugin);
-        auto match = [&](S keys) {
-            for (auto &k : split(keys, L'|'))
-                if (has(name, k))
-                    return true;
-            return false;
-        };
-        if (match(L"plan|goal|think|ask|brainstorm|原则|规划|思考|目标|prompt|提示词"))
-            s.cat = 0;
-        else if (match(L"adobe|ppt|image|design|photo|clip|video|canva|ui-|theme|图片|绘图|视觉|美化|海报|"
-                       L"演示"))
-            s.cat = 3;
-        else if (match(L"paper|analy|research|data|statistic|metrics|excel|zotero|论文|仿真|数据|实验|科研|"
-                       L"研究"))
-            s.cat = 4;
-        else if (match(L"code|test|debug|development|git|plugin-dev|review|branch|worktree|rtl|fpga|开发|"
-                       L"调试|编程|代码|脚本|测试"))
-            s.cat = 1;
-        else if (match(L"note|book|text|writ|obsidian|document|pdf|markdown|page|docs|subtitle|笔记|写作|"
-                       L"文档|整理"))
-            s.cat = 2;
-        s.icon = V{L"flag", L"code", L"note", L"picture", L"chart", L"box"}[s.cat];
+    S label = s.sourceTitle;
+    S title = Chinese::chinese(label) ? label : Chinese::chinese(s.id) ? s.id : S();
+    S summary = Chinese::nativeSummary(s.sourceBrief) ? s.sourceBrief
+                : Chinese::nativeSummary(s.desc)      ? s.desc
+                                                      : S();
+    bool missing = s.desc == L"没有可读的说明，可打开所在文件夹核对 SKILL.md。";
+    if (missing && !Chinese::nativeSummary(s.sourceBrief))
+        summary = L"";
+    const Hint *hint = own != local.end() ? &own->second : item != hints.end() ? &item->second : nullptr;
+    // Do not shadow an unrelated personal skill that shares a short system ID.
+    if (s.kind <= Project && own == local.end() && hint && s.id != L"grill-me" && s.id != L"sharpen" &&
+        s.id != L"be-delusional" && s.id != L"design-principles" && s.id != L"project-goals" &&
+        s.id != L"empirical-research")
+        hint = nullptr;
+    if (hint) {
+        s.cat = hint->cat;
+        s.icon = hint->icon;
+        s.stableCat = true;
+        if (title.empty())
+            title = hint->name;
+        if (summary.empty())
+            summary = hint->detail;
     }
-    if (s.kind <= Project && s.desc.size() > 3 &&
-        std::any_of(s.desc.begin(), s.desc.end(), [](wchar_t c) { return c >= 0x3400 && c < 0xa000; }) &&
-        desc == ui.end())
-        s.summary = s.desc;
-    if (s.summary.empty())
-        s.summary = s.desc;
-    s.search = lc(s.title + L" " + s.id + L" " + label + L" " + s.desc + L" " + s.summary + L" " + s.plugin +
-                  L" " + appNames[s.app] + L" " + s.cmd() + L" " + leaf(parent(s.path)));
+    s.genTitle = title.empty();
+    s.genSummary = summary.empty();
+    if (!hint || s.generated()) {
+        auto result = Chinese::translate(s.id, label, missing ? L"" : s.desc, s.sourceBrief);
+        if (!hint) {
+            s.cat = result.cat;
+            s.stableCat = result.clear;
+            categoryIcon(s);
+        }
+        if (s.genTitle)
+            title = result.title;
+        if (s.genSummary)
+            summary = result.summary;
+        s.stableTitle = result.specific && result.detailed;
+        if (s.generated()) {
+            S raw = L"zh1\n" + s.id + L"\n" + label + L"\n" + s.sourceBrief + L"\n" + s.desc;
+            s.sourceKey = wide(Updates::hex(Updates::sha256(utf8(raw))));
+            bool needName = s.genTitle && !cfg.names.count(s.key);
+            bool needSummary = s.genSummary && !cfg.summaries.count(s.key);
+            auto input = inputText(s);
+            s.canImprove = (!missing || !s.sourceBrief.empty()) && !s.sourceKey.empty() && !result.detailed &&
+                           (needName || needSummary) &&
+                           (Chinese::english(input) || Chinese::nativeSummary(input)) && input.size() >= 8;
+        }
+    }
+    s.draftTitle = title.empty() ? s.id : title;
+    s.draftSummary = summary.empty() ? s.desc : summary;
+    s.decorate(cfg);
+    if (!s.sourceKey.empty()) {
+        auto prev = cache.rows.find(s.sourceKey);
+        if (prev != cache.rows.end())
+            refine(s, prev->second, cfg);
+    }
 }

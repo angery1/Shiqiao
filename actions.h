@@ -20,6 +20,7 @@ inline int pick(HWND win, const V &rows, int checked = -1) {
     DestroyMenu(m);
     return id - 1;
 }
+#include "language_ui.h"
 void View::copy(const S &s) {
     if (s.empty() || !OpenClipboard(win)) {
         flash(L"剪贴板暂时不可用");
@@ -63,6 +64,11 @@ void View::toggleRaw() {
         ShowWindow(raw, SW_HIDE);
         SetWindowTextW(raw, L"");
         SetFocus(win);
+        if (applyLater) {
+            S key = sel() ? sel()->key : L"";
+            applyLater = false;
+            rebuild(key);
+        }
     }
     redraw();
 }
@@ -73,8 +79,12 @@ void View::setupInput(int type) {
     ShowWindow(edit, SW_HIDE);
     ShowWindow(raw, SW_HIDE);
     ShowWindow(note, SW_SHOW);
-    SendMessageW(note, EM_SETLIMITTEXT, type == 1 ? 180 : 22, 0);
-    SetWindowTextW(note, type == 1 ? sel()->note(cfg).c_str() : L"");
+    SendMessageW(note, EM_SETLIMITTEXT, type == 1 || type == 4 ? 180 : type == 3 ? 36 : 22, 0);
+    S initial = type == 1   ? sel()->note(cfg)
+                : type == 3 ? sel()->title
+                : type == 4 ? Chinese::compact(sel()->summary, 180)
+                            : S();
+    SetWindowTextW(note, initial.c_str());
     SendMessageW(note, EM_SETSEL, 0, -1);
     SetFocus(note);
     redraw();
@@ -264,6 +274,15 @@ void View::command(int a) {
     case EDITNOTE:
         setupInput(1);
         break;
+    case CHINESE:
+        languageMenu();
+        break;
+    case EDITNAME:
+        setupInput(3);
+        break;
+    case EDITSUMMARY:
+        setupInput(4);
+        break;
     case CATEG:
         popCategory();
         break;
@@ -287,12 +306,24 @@ void View::command(int a) {
                     filter = 0;
                 sideY = 0;
             }
+            if (modal == 3 || modal == 4) {
+                auto &values = modal == 3 ? cfg.names : cfg.summaries;
+                if (v.empty())
+                    values.erase(key);
+                else
+                    values[key] = v;
+                s->decorate(cfg);
+            }
             save();
             rebuild(key);
         }
         ShowWindow(note, SW_HIDE);
         ShowWindow(edit, SW_SHOW);
         modal = 0;
+        if (applyLater) {
+            applyLater = false;
+            rebuild(key);
+        }
         SetFocus(win);
         redraw();
         break;
@@ -359,6 +390,10 @@ void View::key(int k, bool ctrl) {
     }
     if (ctrl && k == 'D') {
         command(FAV);
+        return;
+    }
+    if (k == VK_F2 && !inRaw) {
+        command(ctrl ? EDITSUMMARY : EDITNAME);
         return;
     }
     if (inRaw)

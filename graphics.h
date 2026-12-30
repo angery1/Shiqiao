@@ -182,6 +182,10 @@ inline void symbol(Graphics &g, const S &type, C colour, float xx, float yy, flo
         star(10.f, 13.f, 10.f);
         star(18.3f, 5.f, 4.5f);
         star(19.4f, 18.4f, 3.1f);
+    } else if (type == L"globe") {
+        ring(12, 12, 9.4f);
+        g.DrawEllipse(&pen, 8.f, 2.6f, 8.f, 18.8f);
+        line(3, 12, 21, 12);
     } else if (type == L"layers") {
         path({{2, 7}, {12, 2}, {22, 7}, {12, 12}}, true);
         for (float y : {12.f, 17.f})

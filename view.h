@@ -2,6 +2,7 @@
 #include "scan.h"
 #include "canvas.h"
 #include "update.h"
+#include "local_model.h"
 #include <windowsx.h>
 #include <commctrl.h>
 enum Action {
@@ -32,6 +33,9 @@ enum Action {
     SCROLLDETAIL,
     HELP,
     UPDATES,
+    CHINESE,
+    EDITNAME,
+    EDITSUMMARY,
     NAV = 100,
     ROW = 10000
 };
@@ -120,8 +124,10 @@ struct View {
         S now = L"v1\n";
         for (auto &s : db.all)
             if (!s.cached()) {
-                S id = finger(s.key), fp = finger(s.id + L"\n" + s.title + L"\n" + s.desc + L"\n" +
-                                                  s.summary + L"\n" + std::to_wstring(s.stamp));
+                S id = finger(s.key),
+                  fp = finger(s.id + L"\n" + (s.generated() ? s.sourceTitle : s.draftTitle) + L"\n" + s.desc +
+                              L"\n" + (s.generated() ? s.sourceBrief : s.draftSummary) + L"\n" +
+                              std::to_wstring(s.stamp));
                 now += id + L"\t" + fp + L"\n";
                 auto it = last.find(id);
                 if (!first && it == last.end()) {
@@ -150,6 +156,13 @@ struct View {
     Theme t;
     Settings cfg;
     Library db;
+    LocalModel::Session *engine = nullptr;
+    std::set<S> queued;
+    bool rescanAI = false, forced = false, applyLater = false, aiSucceeded = false;
+    void startAI(S manual = L"");
+    void receiveAI();
+    void shutdownAI();
+    void languageMenu();
     HBRUSH searchBrush = nullptr, paperBrush = nullptr;
     int p(int v) const { return lroundf(v * zoom); }
     int dip(int v) const { return lroundf(v / zoom); }
@@ -307,6 +320,7 @@ struct View {
         db.scan(cfg);
         detect();
         rebuild(key);
+        startAI();
         if (added || changed || removed) {
             S update;
             if (added)
@@ -503,8 +517,10 @@ struct View {
         scrollBar(c, D - 7, top, listH() - 2, offset, listMax(), SCROLLLIST);
         c.rule(L, H - 33, M - 1, t.border);
         c.circle(L + 22, H - 20, 7, db.errors ? 0xff962e : 0x28b880);
-        c.text(db.errors ? L"有目录未读取" : L"已扫描本机  ·  启动时刷新技能", {L + 36, H - 33, M - 85, 33},
-               12, t.muted);
+        c.text(engine      ? L"本机补全中文  ·  剩余 " + num((int)queued.size()) + L" 项"
+               : db.errors ? L"有目录未读取"
+                           : L"已扫描本机  ·  启动时刷新技能",
+               {L + 36, H - 33, M - 85, 33}, 12, t.muted);
         button(c, {D - 45, H - 30, 28, 27}, REFRESH, L"refresh", 15);
     }
     void detail(Canvas &c);

@@ -5,6 +5,7 @@ struct Library {
     std::set<S> seen, walked, denied, agModels;
     Dict plugins;
     LocalHints localHints;
+    ChineseCache cache;
     std::set<S> projectRoots;
     int errors = 0, walks = 0;
     S codex, claude, gemini;
@@ -119,7 +120,8 @@ struct Library {
         if (k == Plugin || k == BuiltIn || k == Cached) {
             s.key = num(app) + L"|" + num(k) + L"|" + lc(pl) + L"|" + lc(s.id);
         }
-        present(s, ui, localHints);
+        s.sourceTitle = ui[L"display_name"];
+        s.sourceBrief = ui[L"short_description"];
         all.push_back(std::move(s));
     }
     void tree(const S &dir, int app, int kind, const S &pl = L"", const S &label = L"", int depth = 5) {
@@ -337,6 +339,7 @@ struct Library {
     }
     void scan(const Settings &cfg) {
         *this = Library();
+        cache.load(cfg);
         localHints = readHints(parent(cfg.file) + L"\\labels.tsv");
         codex = root(L"CODEX_HOME", L"\\.codex");
         claude = root(L"CLAUDE_CONFIG_DIR", L"\\.claude");
@@ -377,6 +380,8 @@ struct Library {
                   all.end());
         if (walks > 8000)
             errors++;
+        for (auto &s : all)
+            present(s, localHints, cfg, cache);
         // Do not keep absolute path indexes after building the in-memory view.
         seen.clear();
         walked.clear();

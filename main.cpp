@@ -66,7 +66,8 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
     case WM_NCCALCSIZE:
         if (w) {
             if (IsZoomed(h)) {
-                MONITORINFO mi{sizeof(mi)};
+                MONITORINFO mi{};
+                mi.cbSize = sizeof(mi);
                 GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
                 ((NCCALCSIZE_PARAMS *)l)->rgrc[0] = mi.rcWork;
             }
@@ -78,7 +79,8 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
         return 0;
     case WM_GETMINMAXINFO: {
         auto m = (MINMAXINFO *)l;
-        MONITORINFO mi{sizeof(mi)};
+        MONITORINFO mi{};
+        mi.cbSize = sizeof(mi);
         GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
         LONG xx = mi.rcWork.right - mi.rcWork.left, yy = mi.rcWork.bottom - mi.rcWork.top;
         m->ptMinTrackSize = {std::min<LONG>(v.p(830), xx), std::min<LONG>(v.p(512), yy)};
@@ -103,6 +105,8 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
             if (r)
                 return HTRIGHT;
         }
+        if (x >= v.D && y < 43 && v.hit(x, y) == CHINESE)
+            return HTCLIENT;
         if ((x < v.L && y < 65) || (x >= v.D && y < 43 && x < v.W - 124) || (x >= v.L && x < v.D && y < 14))
             return HTCAPTION;
         return HTCLIENT;
@@ -233,6 +237,9 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
             v.redraw();
         }
         return 0;
+    case LocalModel::message:
+        v.receiveAI();
+        return 0;
     case Updates::message:
         if (auto result = Updates::completed.exchange(nullptr))
             v.gotUpdate(result);
@@ -241,6 +248,7 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
         DestroyWindow(h);
         return 0;
     case WM_DESTROY:
+        v.shutdownAI();
         Canvas::clearSprites();
         DeleteObject(v.paperBrush);
         DeleteObject(v.searchBrush);
@@ -299,7 +307,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int show) {
         if (m.message == WM_KEYDOWN) {
             bool ctrl = GetKeyState(VK_CONTROL) < 0;
             int k = (int)m.wParam;
-            bool global = (k == VK_ESCAPE || k == VK_F5 || (ctrl && (k == 'K' || k == 'F' || k == 'D')));
+            bool global =
+                (k == VK_ESCAPE || k == VK_F5 || k == VK_F2 || (ctrl && (k == 'K' || k == 'F' || k == 'D')));
             if (v.modal) {
                 if (k == VK_ESCAPE || k == VK_RETURN) {
                     v.key(k, ctrl);

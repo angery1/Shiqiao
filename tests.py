@@ -32,16 +32,84 @@ class LibraryTest(TestCase):
                           "---\nname: " + name + "\ndescription: >-\n  " +
                           description + "\n  第二行。\n---\n# Test\n")
 
-    def scan(self):
+    def scan(self, details=False):
         probe = Path(__file__).resolve().with_name("probe.exe")
-        proc = subprocess.run([str(probe)], env=self.env, check=True,
+        proc = subprocess.run([str(probe)] + (["--details"] if details else []), env=self.env, check=True,
                               capture_output=True, timeout=12)
         rows = [line.split("\t") for line in proc.stdout.decode("utf8").splitlines()]
         for row in rows:
-            self.assertEqual(len(row), 7)
+            self.assertEqual(len(row), 10 if details else 7)
             self.assertIn(self.root, Path(row[5]).parents)
         self.assertEqual(len(rows), len({r[2] for r in rows}))
         return {r[2]: r for r in rows}
+
+    def english(self, path, name, description):
+        return self.write(path + "/SKILL.md", "---\nname: " + name +
+                          "\ndescription: >-\n  " + description + "\n---\n\n# Readme\n")
+
+    def test_new_english_skills(self):
+        examples = [
+            (".codex/skills/one", "roadmap-planner", "Plan product milestones and priorities.",
+             "思考与规划", "$roadmap-planner"),
+            (".claude/skills/one", "orchid", "Review pull requests for race conditions and suggest unit tests.",
+             "开发与调试", "/orchid"),
+            (".gemini/config/skills/two", "scribe", "Extract action items and deadlines from meeting transcripts.",
+             "写作与笔记", "scribe"),
+            (".codex/skills/three", "plan", "Generate a brand color palette from a product photo.",
+             "设计与演示", "$plan"),
+            (".codex/skills/four", "lens", "Search research papers on arXiv and summarize results.",
+             "研究与数据", "$lens"),
+            (".claude/skills/five", "toolbox", "Find duplicate files without deleting any originals.",
+             "工具与自动化", "/toolbox"),
+        ]
+        original = {}
+        for folder, name, desc, _, _ in examples:
+            target = self.english(folder, name, desc)
+            original[target] = target.read_bytes()
+        rows = self.scan(details=True)
+        for _, name, desc, group, call in examples:
+            with self.subTest(name=name):
+                row = rows[name]
+                self.assertRegex(row[3], r"[\u4e00-\u9fff]")
+                self.assertIn("。", row[7])
+                self.assertEqual(row[4], call)
+                self.assertEqual(row[6], desc)
+                self.assertEqual(row[8], group)
+        self.assertIn("品牌", rows["plan"][3])
+        self.assertIn("不删除", rows["toolbox"][7])
+        for path, data in original.items():
+            self.assertEqual(path.read_bytes(), data)
+
+    def test_language_override_and_change(self):
+        folder = ".codex/skills/delta"
+        src = self.english(folder, "delta", "Create PowerPoint presentations from Markdown files.")
+        before = self.scan(True)["delta"]
+        self.assertEqual(before[3], "Markdown 转 PPT")
+        self.english(folder, "delta", "Convert CSV files to JSON.")
+        after = self.scan(True)["delta"]
+        self.assertEqual(after[3], "CSV 转 JSON")
+        self.assertNotEqual(before[8], after[8])
+        self.write(folder + "/agents/openai.yaml", "interface:\n  display_name: 自带名称\n")
+        self.assertEqual(self.scan(True)["delta"][3], "自带名称")
+        key = "0|" + str(src.parent).lower()
+        self.write("local/Shiqiao/library.tsv", "zhTitle\t" + key + "\t本地自定义\n" +
+                   "zhSummary\t" + key + "\t保留我的说明。\ncategory\t" + key + "\t我的分类\n")
+        self.english(folder, "delta", "Test web applications with Playwright.")
+        current = self.scan(True)["delta"]
+        self.assertEqual(current[3], "本地自定义")
+        self.assertEqual(current[7:9], ["保留我的说明。", "我的分类"])
+        self.assertEqual(current[4], "$delta")
+
+    def test_native_fields_and_fallback_description(self):
+        self.write(".claude/skills/vista/SKILL.md",
+                   "---\nname: vista\n---\n# Example\n\nConvert PDF documents into Markdown.\n")
+        self.english(".gemini/config/skills/calendar", "calendar-check", "Check calendar dates.")
+        self.write(".gemini/config/skills/calendar/agents/openai.yaml",
+                   "interface:\n  display_name: 日程核对\n  short_description: 检查日程是否存在冲突。\n")
+        rows = self.scan(True)
+        self.assertEqual(rows["vista"][3], "PDF 转 Markdown")
+        self.assertEqual(rows["calendar-check"][3], "日程核对")
+        self.assertEqual(rows["calendar-check"][7], "检查日程是否存在冲突。")
 
     def test_rescan(self):
         self.assertFalse(self.scan())

@@ -18,6 +18,19 @@ void View::detail(Canvas &c) {
         c.rule(D + 23, 81, B - 46, t.border);
         return;
     }
+    bool waiting = engine && queued.count(s.sourceKey);
+    S mode = s.customized(cfg) ? L"手动中文"
+             : waiting         ? L"正在补全"
+             : s.refined       ? L"本机 AI"
+             : s.generated()   ? L"自动中文"
+                               : L"中文显示";
+    R chip{x, 10, 113, 27};
+    C color = waiting || s.generated() ? t.blue : t.muted;
+    c.box(chip, 9, over(CHINESE) ? t.side : waiting || s.generated() ? t.sel : t.bg);
+    c.icon(L"globe", x + 9, 16, 15, color, 1.65f);
+    c.text(mode, {x + 28, 10, 64, 27}, 12, color, 500, DT_CENTER);
+    c.icon(L"down", x + 92, 17, 14, color, 1.8f);
+    hot(chip, CHINESE);
     c.cut({D, 43, B, H - 43});
     int y = 57 - infoY;
     auto touch = [&](R r, int a) {
@@ -158,8 +171,14 @@ void View::paint(HDC screen, RECT damage) {
             c.g.FillRectangle(&b, 0, 0, r.right, r.bottom);
             int x = W / 2 - 185, y = H / 2 - 98;
             c.box({x, y, 370, 196}, 18, t.canvas, t.border);
-            c.text(modal == 1 ? L"个人备注" : L"新建分类", {x + 23, y + 11, 320, 44}, 18, t.ink, 650);
-            c.text(modal == 1 ? L"仅保存到拾巧，可通过搜索找到。" : L"输入分类名，并将当前技能移入此分类。",
+            c.text(modal == 1   ? L"个人备注"
+                   : modal == 3 ? L"中文名称"
+                   : modal == 4 ? L"中文简介"
+                                : L"新建分类",
+                   {x + 23, y + 11, 320, 44}, 18, t.ink, 650);
+            c.text(modal == 1   ? L"仅保存到拾巧，可通过搜索找到。"
+                   : modal >= 3 ? L"仅在拾巧中显示，清空后恢复默认内容。"
+                                : L"输入分类名，并将当前技能移入此分类。",
                    {x + 24, y + 47, 333, 23}, 13, t.muted);
             c.box({x + 21, y + 75, 328, 38}, 8, t.canvas, t.blue, 1.4f);
             c.box({x + 161, y + 137, 87, 36}, 8, over(CANCELEDIT) ? t.hover : t.bg, t.border);
