@@ -1,0 +1,17 @@
+*.exe
+*.o
+*.ico
+*.bak*
+*.new-*
+*.tsv
+*.update
+*.zip
+*.key
+*.pem
+*.pfx
+*.p12
+*.log
+__pycache__/
+.vscode/
+.idea/
+.env*
