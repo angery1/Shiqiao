@@ -18,7 +18,7 @@ g++ -std=c++17 -Os -s -static verify.cpp -o verify.exe -lbcrypt -lwinhttp
 3. 在持有对应 Windows 用户签名密钥的本机运行下方命令，替换示例版本号。签名脚本核对已有公钥与文件版本，拒绝不匹配的密钥。
 
 ```powershell
-powershell.exe -NoProfile -File .\Sign.ps1 -Version 1.1.0
+powershell.exe -NoProfile -File .\Sign.ps1 -Version 1.1.1
 ```
 
 4. 按上节验证文件，把对应源码提交到主分支。创建指向该提交的草稿 Release，标签为 `v版本号`，附件必须包括原名 `Shiqiao.exe` 和 `Shiqiao.update`。确认附件与本地哈希一致后发布为最新稳定版。

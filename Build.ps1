@@ -14,7 +14,7 @@ try {
  & g++ @flags '-municode' '-mwindows' 'main.cpp' 'app.o' '-o' 'Shiqiao.exe' '-lgdiplus' '-lgdi32' '-lole32' '-lshell32' '-luuid' '-lcomctl32' '-ldwmapi' '-lwinhttp' '-lbcrypt' '-lwintrust' '-lcrypt32' '-liphlpapi' '-lws2_32'
  if($LASTEXITCODE){throw 'Compilation failed'}
  if($Probe){
-  & g++ @flags 'probe.cpp' '-o' 'probe.exe' '-lbcrypt' '-lwinhttp'
+  & g++ @flags '-municode' 'probe.cpp' '-o' 'probe.exe' '-lbcrypt' '-lwinhttp'
   if($LASTEXITCODE){throw 'Probe compilation failed'}
  }
  Get-Item -LiteralPath '.\Shiqiao.exe' | Select-Object Name,Length

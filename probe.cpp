@@ -1,7 +1,9 @@
 #include "scan.h"
 #include <cstdio>
-int main(int argc, char **argv) {
-    bool detailed = argc > 1 && std::string(argv[1]) == "--details";
+int wmain(int argc, wchar_t **argv) {
+    bool detailed = argc > 1 && S(argv[1]) == L"--details";
+    int arg = detailed ? 2 : 1;
+    bool find = argc > arg + 1 && S(argv[arg]) == L"--find";
     Settings c;
     c.load();
     Library db;
@@ -9,7 +11,15 @@ int main(int argc, char **argv) {
     db.scan(c);
     fprintf(stderr, "%zu rows | %d warnings | %d dirs | %llu ms\n", db.all.size(), db.errors, db.walks,
             GetTickCount64() - start);
-    for (auto &s : db.all) {
+    SkillSearch lookup(db.all, c, find ? argv[arg + 1] : L"");
+    std::vector<int> indices;
+    for (int i = 0; i < (int)db.all.size(); ++i)
+        if (lookup.include(i))
+            indices.push_back(i);
+    if (find)
+        lookup.sort(indices);
+    for (int i : indices) {
+        auto &s = db.all[i];
         std::string u = utf8(num(s.app) + L"\t" + num(s.kind) + L"\t" + s.id + L"\t" + s.title + L"\t" +
                              s.cmd() + L"\t" + s.path + L"\t" + s.desc +
                              (detailed ? L"\t" + s.summary + L"\t" + s.category(c) + L"\t" +
@@ -21,4 +31,5 @@ int main(int argc, char **argv) {
                              L"\n");
         fwrite(u.data(), 1, u.size(), stdout);
     }
+    return 0;
 }

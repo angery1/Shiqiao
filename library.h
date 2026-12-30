@@ -108,6 +108,68 @@ struct Skill {
     }
     bool cached() const { return kind >= Cached; }
 };
+// Compute relevance once per matching skill, not inside the sort comparator.
+struct SkillSearch {
+    const std::vector<Skill> &items;
+    const Settings &cfg;
+    S query;
+    V words;
+    std::vector<unsigned char> rank;
+    SkillSearch(const std::vector<Skill> &items, const Settings &cfg, const S &text)
+        : items(items), cfg(cfg), query(flat(lc(text))), words(split(query, L' ')),
+          rank(query.empty() ? 0 : items.size()) {}
+    bool include(int index) {
+        if (query.empty())
+            return true;
+        const auto &s = items[index];
+        S extra;
+        for (const auto &word : words) {
+            if (word.empty() || has(s.search, word))
+                continue;
+            if (extra.empty())
+                extra = lc(s.note(cfg) + L" " + s.category(cfg) + L" " + kinds[s.kind]);
+            if (!has(extra, word))
+                return false;
+        }
+        auto &score = rank[index];
+        for (const auto &name : {lc(s.id), lc(s.cmd()), lc(s.title), lc(s.sourceTitle)}) {
+            if (name == query) {
+                score = 3;
+                break;
+            }
+            if (starts(name, query))
+                score = 2;
+            else if (!score && has(name, query))
+                score = 1;
+        }
+        return true;
+    }
+    void sort(std::vector<int> &indices) const {
+        std::sort(indices.begin(), indices.end(), [&](int aa, int bb) {
+            const auto &a = items[aa];
+            const auto &b = items[bb];
+            if (!query.empty()) {
+                if (a.cached() != b.cached())
+                    return !a.cached();
+                if (rank[aa] != rank[bb])
+                    return rank[aa] > rank[bb];
+            }
+            if (cfg.order == 2 && a.app != b.app)
+                return a.app < b.app;
+            if (a.cached() != b.cached())
+                return !a.cached();
+            if (cfg.order == 0 && a.change != b.change)
+                return a.change > b.change;
+            if (cfg.order == 0 && a.stamp != b.stamp)
+                return a.stamp > b.stamp;
+            int cmp = CompareStringEx(LOCALE_NAME_USER_DEFAULT, NORM_IGNORECASE, a.title.c_str(), -1,
+                                      b.title.c_str(), -1, nullptr, nullptr, 0);
+            if (cmp != CSTR_EQUAL)
+                return cmp == CSTR_LESS_THAN;
+            return a.key < b.key;
+        });
+    }
+};
 // Localized hints for familiar tools. The live SKILL.md always supplies the source description.
 struct Hint {
     S name;
@@ -191,7 +253,7 @@ const std::map<S, Hint> hints = {
     {L"test-driven-development", {L"测试驱动开发", L"围绕预期行为编写测试，再逐步实现与重构。", 1, L"code"}},
     {L"writing-plans", {L"编写实施计划", L"把需求拆成可执行、可验证的实施任务。", 0, L"flag"}},
     {L"obsidian-markdown",
-     {L"Obsidian Markdown", L"编写和编辑带有双向链接、属性及标注的 Obsidian 笔记。", 2, L"note"}},
+     {L"Obsidian Markdown 笔记", L"编写和编辑带有双向链接、属性及标注的 Obsidian 笔记。", 2, L"note"}},
     {L"obsidian-bases",
      {L"Obsidian 数据库", L"创建和编辑 Obsidian 的数据视图、筛选条件与公式。", 4, L"chart"}},
     {L"obsidian-cli", {L"Obsidian 命令行", L"通过命令行访问和管理 Obsidian 笔记库。", 2, L"code"}},

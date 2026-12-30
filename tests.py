@@ -32,10 +32,12 @@ class LibraryTest(TestCase):
                           "---\nname: " + name + "\ndescription: >-\n  " +
                           description + "\n  第二行。\n---\n# Test\n")
 
-    def scan(self, details=False):
+    def scan(self, details=False, query=None):
         probe = Path(__file__).resolve().with_name("probe.exe")
-        proc = subprocess.run([str(probe)] + (["--details"] if details else []), env=self.env, check=True,
-                              capture_output=True, timeout=12)
+        args = [str(probe)] + (["--details"] if details else [])
+        if query is not None:
+            args += ["--find", query]
+        proc = subprocess.run(args, env=self.env, check=True, capture_output=True, timeout=12)
         rows = [line.split("\t") for line in proc.stdout.decode("utf8").splitlines()]
         for row in rows:
             self.assertEqual(len(row), 10 if details else 7)
@@ -46,6 +48,26 @@ class LibraryTest(TestCase):
     def english(self, path, name, description):
         return self.write(path + "/SKILL.md", "---\nname: " + name +
                           "\ndescription: >-\n  " + description + "\n---\n\n# Readme\n")
+
+    def test_localized_search_order(self):
+        original = self.english(".claude/skills/otter", "quiet-otter",
+                                "Extract action items, owners and deadlines from meeting transcripts "
+                                "and turn them into a Markdown checklist.")
+        self.english(".codex/skills/ref", "other", "参照会议任务清单和 /quiet-otter 整理参考资料。")
+        self.write(".codex/skills/ref/agents/openai.yaml", "interface:\n  display_name: 参考资料整理\n")
+        self.english(".codex/skills/prefix", "other-task", "整理补充资料。")
+        self.write(".codex/skills/prefix/agents/openai.yaml", "interface:\n  display_name: 会议任务清单导出\n")
+        self.english(".codex/plugins/cache/vendor/item/1/skills/temp", "cached", "整理历史归档。")
+        self.write(".codex/plugins/cache/vendor/item/1/skills/temp/agents/openai.yaml",
+                   "interface:\n  display_name: 会议任务清单\n")
+        os.utime(original, (1_600_000_000, 1_600_000_000))
+        for order in range(3):
+            self.write("local/Shiqiao/library.tsv", "order\t" + str(order) + "\n")
+            self.assertEqual(list(self.scan(query="会议任务清单")),
+                             ["quiet-otter", "other-task", "other", "cached"])
+            for name in ["QUIET-OTTER", "/quiet-otter", "会议任务清单  Claude"]:
+                self.assertEqual(next(iter(self.scan(query=name))), "quiet-otter")
+        self.assertEqual(self.scan(query="并不存在的技能"), {})
 
     def test_new_english_skills(self):
         examples = [

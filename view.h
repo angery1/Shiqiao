@@ -247,7 +247,7 @@ struct View {
                 categories.push_back(pair.second);
         if (filter >= 7 + (int)categories.size())
             filter = 0;
-        V words = split(flat(lc(q)), L' ');
+        SkillSearch lookup(db.all, cfg, q);
         for (int i = 0; i < (int)db.all.size(); ++i) {
             auto &s = db.all[i];
             bool star = cfg.stars.count(s.key) != 0;
@@ -263,7 +263,7 @@ struct View {
                 n[2]++;
             if (filter == 2 && !star)
                 continue;
-            if (filter != 2 && (filter != 0 || trim(q).empty()) && (s.cached() != (filter == 3)))
+            if (filter != 2 && (filter != 0 || lookup.query.empty()) && (s.cached() != (filter == 3)))
                 continue;
             if (filter == 1 && s.kind > Project)
                 continue;
@@ -271,33 +271,10 @@ struct View {
                 continue;
             if (filter >= 7 && s.category(cfg) != categories[filter - 7])
                 continue;
-            bool ok = true;
-            for (auto &word : words)
-                if (!word.empty() && !has(s.search, word) &&
-                    !has(lc(s.note(cfg) + L" " + s.category(cfg) + L" " + kinds[s.kind]), word)) {
-                    ok = false;
-                    break;
-                }
-            if (ok)
+            if (lookup.include(i))
                 visible.push_back(i);
         }
-        std::sort(visible.begin(), visible.end(), [&](int aa, int bb) {
-            const auto &a = db.all[aa];
-            const auto &b = db.all[bb];
-            if (cfg.order == 2 && a.app != b.app)
-                return a.app < b.app;
-            if (a.cached() != b.cached())
-                return !a.cached();
-            if (cfg.order == 0 && a.change != b.change)
-                return a.change > b.change;
-            if (cfg.order == 0 && a.stamp != b.stamp)
-                return a.stamp > b.stamp;
-            int cmp = CompareStringEx(LOCALE_NAME_USER_DEFAULT, NORM_IGNORECASE, a.title.c_str(), -1,
-                                      b.title.c_str(), -1, nullptr, nullptr, 0);
-            if (cmp != CSTR_EQUAL)
-                return cmp == CSTR_LESS_THAN;
-            return a.key < b.key;
-        });
+        lookup.sort(visible);
         current = 0;
         offset = 0;
         if (!preserve.empty())
