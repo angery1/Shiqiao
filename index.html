@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#080b12">
+  <title>拾巧 · 用中文找回装过的 Skill</title>
+  <meta name="description" content="只记得「读论文」，忘了 Skill 的英文名？用 40 秒看拾巧如何在 Codex、Antigravity 和 Claude Code 里找到它，读中文简介，再复制原始指令。">
+  <link rel="canonical" href="https://angery1.github.io/Shiqiao/">
+  <link rel="icon" type="image/png" href="icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="拾巧 · 记得用途，就能找到。">
+  <meta property="og:description" content="用中文搜索 Codex、Antigravity 和 Claude Code 里装过的 Skill。40 秒完整演示。">
+  <meta property="og:image" content="https://angery1.github.io/Shiqiao/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://angery1.github.io/Shiqiao/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="player.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="brand" href="https://github.com/angery1/Shiqiao" aria-label="拾巧 GitHub 项目首页">
+        <img src="icon.png" width="38" height="38" alt="">
+        <h1>拾巧</h1><span>Shiqiao</span>
+      </a>
+      <nav aria-label="项目链接">
+        <a class="github" href="https://github.com/angery1/Shiqiao#readme">GitHub
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+        </a>
+        <a class="download" href="https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载 Windows 版
+        </a>
+      </nav>
+    </header>
+    <section class="stage" aria-label="拾巧产品演示，时长 40 秒">
+      <video playsinline controls preload="metadata" poster="poster.webp" width="1920" height="1080" aria-label="拾巧演示视频，带配乐和片内中文字" aria-describedby="movie-note">
+        <source src="demo.mp4" type="video/mp4">
+        <track kind="captions" label="简体中文" srclang="zh-CN" src="zh.vtt">
+        <a href="demo.mp4">直接打开演示视频</a>
+      </video>
+      <button hidden id="play" aria-label="播放 40 秒演示">
+        <svg class="triangle" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5q0-5 5-2l18 10q5 3 0 6L10 29q-5 3-5-2Z"/></svg>
+        <span>播放演示</span><time datetime="PT40S">00:40</time>
+      </button>
+    </section>
+    <div hidden id="problem" role="status">视频未能载入。可<a href="demo.mp4">直接打开 MP4</a> 或 <a href="https://github.com/angery1/Shiqiao/releases/download/v1.2.1/Shiqiao-demo-1440p.mp4">在 GitHub 下载原片</a>。</div>
+    <nav class="chapters" aria-label="选择演示章节">
+      <a href="demo.mp4#t=0" data-time="0" aria-current="true"><time>00:00</time><span>忘了技能名？</span></a>
+      <a href="demo.mp4#t=8" data-time="8"><time>00:08</time><span>三个应用，一起看</span></a>
+      <a href="demo.mp4#t=14" data-time="14"><time>00:14</time><span>中文搜索，复制指令</span></a>
+      <a href="demo.mp4#t=24" data-time="24"><time>00:24</time><span>新技能与相同副本</span></a>
+      <a href="demo.mp4#t=31" data-time="31"><time>00:31</time><span>614 KB，关闭即退出</span></a>
+    </nav>
+    <footer>
+      <p id="movie-note">拾巧 v1.2.1 · Windows 10 / 11 x64<span> · 示例技能仅用于演示</span></p>
+      <div>
+        <a href="https://github.com/angery1/Shiqiao/blob/main/docs/guide.md">使用指南</a>
+        <a href="https://github.com/angery1/Shiqiao/releases/download/v1.2.1/Shiqiao-demo-1440p.mp4">下载原片 <span>1440p</span></a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>
