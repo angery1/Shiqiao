@@ -1,5 +1,5 @@
 #pragma once
-#include "library.h"
+#include "duplicates.h"
 struct Library {
     std::vector<Skill> all;
     std::set<S> seen, walked, denied, disabledAgPlugins;
@@ -376,6 +376,7 @@ struct Library {
         all.erase(std::remove_if(all.begin(), all.end(),
                                  [&](const Skill &s) { return !merged.insert(s.key).second; }),
                   all.end());
+        Copies::merge(all);
         if (walks > 8000)
             errors++;
         for (auto &s : all)

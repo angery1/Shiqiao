@@ -34,7 +34,7 @@ void View::detail(Canvas &c) {
         if (end > top)
             hot({r.x, top, r.w, end - top}, a);
     };
-    bool isStar = cfg.stars.count(s.key);
+    bool isStar = s.starred(cfg);
     if (over(FAV))
         c.box({x + w - 34, y + 13, 35, 35}, 9, t.hover);
     c.icon(L"star", x + w - 29, y + 19, 23, isStar ? 0xf8a51d : t.muted, 1.65f, isStar);
@@ -87,9 +87,14 @@ void View::detail(Canvas &c) {
             c.rule(x + 15, yy + 35, w - 30, t.border);
     };
     field(L"所属应用", appNames[s.app], 0);
-    field(L"技能来源", kinds[s.kind] + (s.group.empty() || s.kind == BuiltIn ? S() : L"  ·  " + s.group), 1);
+    const auto &src = s.selected();
+    if (s.locations() > 1)
+        field(L"技能来源", kinds[src.kind] + L"  ·  共 " + num(s.locations()) + L" 处", 1, SOURCES);
+    else
+        field(L"技能来源",
+              kinds[src.kind] + (src.group.empty() || src.kind == BuiltIn ? S() : L"  ·  " + src.group), 1);
     field(L"用途分类", s.category(cfg), 2, CATEG);
-    field(L"更新时间", dateStr(s.stamp), 3);
+    field(L"更新时间", dateStr(src.stamp), 3);
     y += 163;
     if (s.cached())
         y += c.para(s.kind == Disabled ? L"本地配置标记为停用。"
@@ -111,9 +116,7 @@ void View::detail(Canvas &c) {
     c.rule(x, y, w, t.border);
     y += 13;
     c.icon(L"folder", x, y + 4, 16, t.muted);
-    S path = parent(s.path);
-    if (starts(lc(path), lc(home() + L"\\")))
-        path = L"~" + path.substr(home().size());
+    S path = src.directoryLabel();
     if (over(COPYLOC))
         c.box({x + w - 26, y - 1, 26, 26}, 6, t.hover);
     c.icon(L"copy", x + w - 21, y + 4, 16, t.muted);

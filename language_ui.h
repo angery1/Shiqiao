@@ -15,8 +15,8 @@ void View::languageMenu() {
     else if (option == 1)
         setupInput(4);
     else if (option == 2) {
-        cfg.names.erase(key);
-        cfg.summaries.erase(key);
+        sel()->setValue(cfg.names);
+        sel()->setValue(cfg.summaries);
         save();
         sel()->decorate(cfg);
         rebuild(key);

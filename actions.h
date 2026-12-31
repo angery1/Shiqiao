@@ -46,12 +46,12 @@ void View::copy(const S &s) {
 void View::toggleRaw() {
     inRaw = !inRaw && sel();
     if (inRaw) {
-        auto txt = readText(sel()->path, 524288);
+        auto txt = readText(sel()->selected().path, 524288);
         if (txt.empty())
             txt = L"未能读取该文件，按 F5 刷新。";
-        if (GetFileAttributesW(sel()->path.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        if (GetFileAttributesW(sel()->selected().path.c_str()) != INVALID_FILE_ATTRIBUTES) {
             WIN32_FILE_ATTRIBUTE_DATA attr{};
-            if (GetFileAttributesExW(sel()->path.c_str(), GetFileExInfoStandard, &attr) &&
+            if (GetFileAttributesExW(sel()->selected().path.c_str(), GetFileExInfoStandard, &attr) &&
                 (attr.nFileSizeHigh || attr.nFileSizeLow > 524288))
                 txt += L"\n\n（预览到此处，完整文件请打开技能目录。）";
         }
@@ -100,9 +100,9 @@ void View::popCategory() {
     }
     S key = sel()->key;
     if (a == (int)m.size() - 1)
-        cfg.classes.erase(key);
+        sel()->setValue(cfg.classes);
     else if (a < (int)categories.size())
-        cfg.classes[key] = m[a];
+        sel()->setValue(cfg.classes, m[a]);
     else
         return;
     if (filter >= 7)
@@ -218,10 +218,7 @@ void View::command(int a) {
         break;
     case FAV:
         if (s) {
-            if (cfg.stars.count(key))
-                cfg.stars.erase(key);
-            else
-                cfg.stars.insert(key);
+            s->toggleStar(cfg);
             save();
             rebuild(key);
         }
@@ -278,6 +275,21 @@ void View::command(int a) {
     case EDITSUMMARY:
         setupInput(4);
         break;
+    case SOURCES:
+        if (s && s->locations() > 1) {
+            V menu;
+            for (int i = 0; i < s->locations(); ++i) {
+                const auto &src = s->source(i);
+                menu.push_back(kinds[src.kind] + L"   ·   " + src.directoryLabel());
+            }
+            int index = pick(win, menu, s->active);
+            auto currentSkill = sel();
+            if (index >= 0 && currentSkill && currentSkill->key == key && index < currentSkill->locations()) {
+                currentSkill->active = index;
+                redraw();
+            }
+        }
+        break;
     case CATEG:
         popCategory();
         break;
@@ -289,24 +301,17 @@ void View::command(int a) {
             break;
         }
         if (a == SAVEEDIT && s) {
-            if (modal == 1) {
-                if (v.empty())
-                    cfg.notes.erase(key);
-                else
-                    cfg.notes[key] = v;
-            }
+            if (modal == 1)
+                s->setValue(cfg.notes, v);
             if (modal == 2) {
-                cfg.classes[key] = v;
+                s->setValue(cfg.classes, v);
                 if (filter >= 7)
                     filter = 0;
                 sideY = 0;
             }
             if (modal == 3 || modal == 4) {
                 auto &values = modal == 3 ? cfg.names : cfg.summaries;
-                if (v.empty())
-                    values.erase(key);
-                else
-                    values[key] = v;
+                s->setValue(values, v);
                 s->decorate(cfg);
             }
             save();
@@ -325,11 +330,11 @@ void View::command(int a) {
         break;
     case COPYLOC:
         if (s)
-            copy(s->path);
+            copy(s->selected().path);
         break;
     case LOCATION:
         if (s) {
-            S dir = parent(s->path);
+            S dir = parent(s->selected().path);
             if (!folder(dir) ||
                 (INT_PTR)ShellExecuteW(win, L"open", dir.c_str(), nullptr, nullptr, SW_SHOW) < 33)
                 flash(L"目录已变更，请刷新");

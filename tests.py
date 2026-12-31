@@ -33,22 +33,113 @@ class LibraryTest(TestCase):
                           "---\nname: " + name + "\ndescription: >-\n  " +
                           description + "\n  第二行。\n---\n# Test\n")
 
-    def scan(self, details=False, query=None):
+    def scan_rows(self, details=False, query=None, locations=False):
         probe = Path(__file__).resolve().with_name("probe.exe")
         args = [str(probe)] + (["--details"] if details else [])
+        if locations:
+            args = [str(probe), "--locations"]
         if query is not None:
             args += ["--find", query]
         proc = subprocess.run(args, env=self.env, check=True, capture_output=True, timeout=12)
         rows = [line.split("\t") for line in proc.stdout.decode("utf8").splitlines()]
         for row in rows:
-            self.assertEqual(len(row), 10 if details else 7)
+            self.assertEqual(len(row), 10 if details or locations else 7)
             self.assertIn(self.root, Path(row[5]).parents)
+        return rows
+
+    def scan(self, details=False, query=None):
+        rows = self.scan_rows(details, query)
         self.assertEqual(len(rows), len({r[2] for r in rows}))
         return {r[2]: r for r in rows}
 
     def english(self, path, name, description):
         return self.write(path + "/SKILL.md", "---\nname: " + name +
                           "\ndescription: >-\n  " + description + "\n---\n\n# Readme\n")
+
+    def test_personal_and_registered_copy(self):
+        name = "图文速记skill"
+        personal = self.skill(".gemini/config/skills/" + name, name)
+        project = self.skill("项目/skill/" + name, name)
+        for root in [personal.parent, project.parent]:
+            self.write(root / "scripts/run.py", "print('ok')\n")
+            self.write(root / "agents/openai.yaml", "interface:\n  display_name: 图文速记\n")
+        self.write(project.parent / "__pycache__/run.pyc", "generated")
+        os.utime(project, (1600000000, 1600000000))
+        info = {"projectResources": {"resources": [{"folderUri": (self.root / "项目").as_uri()}]}}
+        self.write(".gemini/config/projects/project.json", json.dumps(info))
+        self.write("项目/.agent/skills.json", json.dumps({"entries": [{"path": "skill"}]}))
+        self.assertEqual(self.scan(query=name)[name][4], name)
+        self.assertEqual(self.scan(query="项目技能")[name][1], "0")
+        locs = self.scan_rows(locations=True)
+        self.assertEqual([r[1] for r in locs], ["0", "1"])
+        self.assertEqual([Path(r[5]) for r in locs], [personal, project])
+        self.assertTrue(all(r[6] == "2" for r in locs))
+        key = "1|" + str(project.parent).lower()
+        prefs = self.write("local/Shiqiao/library.tsv", "favorite\t" + key + "\n" +
+                           "note\t" + key + "\t保留备注\ncategory\t" + key + "\t手记\n" +
+                           "zhTitle\t" + key + "\t本地名称\nzhSummary\t" + key + "\t原有简介\n")
+        files = [prefs, personal, project]
+        before = [x.read_bytes() for x in files]
+        result = self.scan(details=True, query="保留备注")[name]
+        self.assertEqual(result[3:5], ["本地名称", name])
+        self.assertEqual(result[7:10], ["原有简介", "手记", "manual"])
+        self.assertTrue(all(r[7:10] == ["1", "保留备注", "手记"] for r in self.scan_rows(locations=True)))
+        self.assertEqual(before, [x.read_bytes() for x in files])
+
+    def test_compare_all_files_and_rescan(self):
+        name = "example"
+        paths = [".codex/skills/a", ".agents/skills/b", "project/c"]
+        self.write("local/Shiqiao/library.tsv", "path\t0\t" + str(self.root / "project") + "\n")
+        files = [self.skill(folder, name) for folder in paths]
+        self.assertEqual(len(self.scan_rows()), 1)
+        self.assertEqual([r[6] for r in self.scan_rows(locations=True)], ["3"] * 3)
+        for folder in paths:
+            self.write(folder + "/scripts/run.py", "print(1)")
+        script = self.write(paths[1] + "/scripts/run.py", "print(2)")
+        self.assertEqual(len(self.scan_rows()), 2)
+        script.write_bytes((self.root / paths[0] / "scripts/run.py").read_bytes())
+        self.assertEqual(len(self.scan_rows()), 1)
+        self.write(paths[1] + "/data/config.json", "{}")
+        self.assertEqual(len(self.scan_rows()), 2)
+        old = files[2].read_bytes()
+        files[2].write_bytes(old + b"additional text")
+        self.assertEqual(len(self.scan_rows()), 3)
+        files[2].write_bytes(old)
+        self.assertEqual(len(self.scan_rows()), 2)
+
+    def test_different_tail_beyond_preview(self):
+        a = self.skill(".codex/skills/first", "long-text")
+        b = self.skill(".codex/skills/second", "long-text")
+        prefix = a.read_bytes() + b"a" * 150000
+        a.write_bytes(prefix + b"1")
+        b.write_bytes(prefix + b"2")
+        self.assertEqual(len(self.scan_rows()), 2)
+        b.write_bytes(a.read_bytes())
+        self.assertEqual(len(self.scan_rows()), 1)
+
+    def test_incomplete_comparisons_keep_both_copies(self):
+        for folder in [".codex/skills/one", ".codex/skills/two"]:
+            self.skill(folder, "limited")
+            self.write(folder + "/nested" * 9 + "/unread.txt", "same")
+        self.assertEqual(len(self.scan_rows()), 2)
+
+    def test_do_not_merge_scopes_or_different_commands(self):
+        for base in [".codex/skills/a", ".claude/skills/a", ".gemini/config/skills/a",
+                     ".codex/plugins/cache/vendor/addon/1/skills/a", ".codex/skills/.system/a",
+                     ".codex/plugins/cache/vendor/other/1/skills/a"]:
+            self.skill(base, "same")
+        disabled = self.skill(".codex/skills/off", "same")
+        self.write(".codex/config.toml", '[plugins."addon@vendor"]\nenabled = true\n' +
+                   "[[skills.config]]\npath = '" + str(disabled) + "'\nenabled = false\n")
+        rows = self.scan_rows()
+        self.assertCountEqual([r[1] for r in rows], ["0", "0", "0", "2", "3", "4", "5"])
+        self.assertIn("$addon:same", [r[4] for r in rows])
+        self.assertTrue(all(r[6] == "1" for r in self.scan_rows(locations=True)))
+        for folder in ["echo", "other"]:
+            self.skill(".claude/skills/" + folder, folder)
+            self.write(".claude/skills/" + folder + "/agents/openai.yaml",
+                       "interface:\n  display_name: 同一个中文名\n")
+        self.assertEqual(set(self.scan(query="同一个中文名")), {"echo", "other"})
 
     def test_localized_search_order(self):
         original = self.english(".claude/skills/otter", "quiet-otter",

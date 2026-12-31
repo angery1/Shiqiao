@@ -71,21 +71,78 @@ struct Settings {
                MoveFileExW(tmp.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
     }
 };
-struct Skill {
-    int app = 0, kind = Personal, cat = 5;
-    bool manual = true;
+struct SkillSource {
+    int kind = Personal;
     U64 stamp = 0;
-    S id, title, desc, summary, key, plugin, path, search, icon, group;
+    S key, path, group;
+    S directoryLabel() const {
+        S dir = parent(path);
+        if (starts(lc(dir), lc(home() + L"\\")))
+            dir = L"~" + dir.substr(home().size());
+        return dir;
+    }
+};
+struct Skill : SkillSource {
+    int app = 0, cat = 5, active = 0;
+    bool manual = true;
+    S id, title, desc, summary, plugin, search, icon;
+    std::vector<SkillSource> copies;
+    int locations() const { return 1 + (int)copies.size(); }
+    const SkillSource &source(int i) const {
+        return i ? copies[i - 1] : static_cast<const SkillSource &>(*this);
+    }
+    const SkillSource &selected() const { return source(active); }
+    int locate(const S &k) const {
+        for (int i = 0; i < locations(); ++i)
+            if (source(i).key == k)
+                return i;
+        return -1;
+    }
+    // Look up preferences on every old path without rewriting them on scan.
+    const S *saved(const Dict &values) const {
+        for (int i = 0; i < locations(); ++i) {
+            auto it = values.find(source(i).key);
+            if (it != values.end())
+                return &it->second;
+        }
+        return nullptr;
+    }
+    bool starred(const Settings &c) const {
+        for (int i = 0; i < locations(); ++i)
+            if (c.stars.count(source(i).key))
+                return true;
+        return false;
+    }
+    void toggleStar(Settings &c) const {
+        bool remove = starred(c);
+        for (int i = 0; i < locations(); ++i) {
+            if (remove)
+                c.stars.erase(source(i).key);
+            else
+                c.stars.insert(source(i).key);
+        }
+    }
+    void setValue(Dict &values, const S &value = {}) const {
+        for (int i = 0; i < locations(); ++i) {
+            if (value.empty())
+                values.erase(source(i).key);
+            else
+                values[source(i).key] = value;
+        }
+    }
     S sourceTitle, sourceBrief, draftTitle, draftSummary;
     bool genTitle = false, genSummary = false, needsReview = false;
     bool generated() const { return genTitle || genSummary; }
-    bool customized(const Settings &c) const { return c.names.count(key) || c.summaries.count(key); }
+    bool customized(const Settings &c) const { return saved(c.names) || saved(c.summaries); }
     void decorate(const Settings &c) {
-        title = c.names.count(key) ? c.names.at(key) : draftTitle;
-        summary = c.summaries.count(key) ? c.summaries.at(key) : draftSummary;
+        const S *name = saved(c.names), *brief = saved(c.summaries);
+        title = name ? *name : draftTitle;
+        summary = brief ? *brief : draftSummary;
         search =
             lc(title + L" " + id + L" " + sourceTitle + L" " + sourceBrief + L" " + desc + L" " + summary +
                L" " + plugin + L" " + appNames[app] + L" " + cmd() + L" " + leaf(parent(path)));
+        for (const auto &copy : copies)
+            search += L" " + kinds[copy.kind] + L" " + lc(leaf(parent(copy.path)));
     }
     int change = 0;
     S cmd() const {
@@ -94,12 +151,12 @@ struct Skill {
         return (app == 0 ? L"$" : L"/") + (plugin.empty() ? S() : plugin + L":") + id;
     }
     S category(const Settings &c) const {
-        auto it = c.classes.find(key);
-        return it != c.classes.end() ? it->second : cats[cat];
+        auto value = saved(c.classes);
+        return value ? *value : cats[cat];
     }
     S note(const Settings &c) const {
-        auto it = c.notes.find(key);
-        return it != c.notes.end() ? it->second : L"";
+        auto value = saved(c.notes);
+        return value ? *value : L"";
     }
     bool cached() const { return kind >= Cached; }
 };

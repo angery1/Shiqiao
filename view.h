@@ -21,6 +21,7 @@ enum Action {
     COPYLOC,
     ORIGIN,
     CATEG,
+    SOURCES,
     EDITNOTE,
     ADDNOTE,
     SAVEEDIT,
@@ -113,38 +114,60 @@ struct View {
     void detect() {
         added = changed = removed = 0;
         S p = parent(cfg.file) + L"\\inventory.tsv", before = readText(p, 4194304);
-        Dict last;
+        // Older inventories have one (path hash, fingerprint) pair per line.
+        // Store every location on one line so losing a copy is not a removal.
+        Dict last, owner, fingerprints;
         for (auto &line : split(before, L'\n')) {
             auto r = split(line, L'\t');
-            if (r.size() == 2)
-                last[r[0]] = r[1];
+            if (r.size() < 2 || r.size() % 2 != 0)
+                continue;
+            last[r[0]] = line;
+            for (size_t i = 0; i < r.size(); i += 2) {
+                owner[r[i]] = r[0];
+                fingerprints[r[i]] = r[i + 1];
+            }
         }
         bool first = !exists(p) || before.empty();
         S now = L"v1\n";
-        for (auto &s : db.all)
-            if (!s.cached()) {
-                S id = finger(s.key),
-                  fp = finger(s.id + L"\n" + (s.generated() ? s.sourceTitle : s.draftTitle) + L"\n" + s.desc +
-                              L"\n" + (s.generated() ? s.sourceBrief : s.draftSummary) + L"\n" +
-                              std::to_wstring(s.stamp));
-                now += id + L"\t" + fp + L"\n";
-                auto it = last.find(id);
-                if (!first && it == last.end()) {
-                    s.change = 2;
-                    added++;
-                } else if (it != last.end() && it->second != fp) {
-                    s.change = 1;
-                    changed++;
+        for (auto &s : db.all) {
+            if (s.cached())
+                continue;
+            S base = s.id + L"\n" + (s.generated() ? s.sourceTitle : s.draftTitle) + L"\n" + s.desc + L"\n" +
+                     (s.generated() ? s.sourceBrief : s.draftSummary) + L"\n";
+            bool known = false, unchanged = false;
+            for (int i = 0; i < s.locations(); ++i) {
+                const auto &source = s.source(i);
+                S id = finger(source.key), fp = finger(base + std::to_wstring(source.stamp));
+                if (i)
+                    now += L"\t";
+                now += id + L"\t" + fp;
+                auto it = owner.find(id);
+                if (it != owner.end() && last.count(it->second)) {
+                    known = true;
+                    unchanged |= fingerprints.at(id) == fp;
                 }
-                last.erase(id);
             }
+            now += L"\n";
+            for (int i = 0; i < s.locations(); ++i) {
+                auto it = owner.find(finger(s.source(i).key));
+                if (it != owner.end())
+                    last.erase(it->second);
+            }
+            if (!first && !known) {
+                s.change = 2;
+                ++added;
+            } else if (known && !unchanged) {
+                s.change = 1;
+                ++changed;
+            }
+        }
         // A temporarily unavailable directory must not hide healthy new entries, or trigger
         // false removals. Reconcile the remaining fingerprints on the next complete scan.
         if (db.errors == 0)
             removed = (int)last.size();
         else
             for (const auto &row : last)
-                now += row.first + L"\t" + row.second + L"\n";
+                now += row.second + L"\n";
         if (before != now) {
             CreateDirectoryW(parent(p).c_str(), nullptr);
             if (writeText(p + L".tmp", now))
@@ -243,7 +266,7 @@ struct View {
         SkillSearch lookup(db.all, cfg, q);
         for (int i = 0; i < (int)db.all.size(); ++i) {
             auto &s = db.all[i];
-            bool star = cfg.stars.count(s.key) != 0;
+            bool star = s.starred(cfg);
             if (s.cached())
                 n[3]++;
             else {
@@ -272,7 +295,7 @@ struct View {
         offset = 0;
         if (!preserve.empty())
             for (int i = 0; i < size(); i++)
-                if (db.all[visible[i]].key == preserve) {
+                if (db.all[visible[i]].locate(preserve) >= 0) {
                     current = i;
                     break;
                 }
@@ -285,11 +308,30 @@ struct View {
         redraw();
     }
     void refresh(bool silent = false) {
-        auto key = sel() ? sel()->key : L"";
+        auto key = sel() ? sel()->selected().key : L"";
+        V alternatives;
+        if (auto s = sel(); s && !s->copies.empty())
+            for (int i = 0; i < s->locations(); ++i)
+                if (i != s->active)
+                    alternatives.push_back(s->source(i).key);
         int prev = n[0];
         db.scan(cfg);
         detect();
         rebuild(key);
+        if (auto s = sel(); s && !key.empty()) {
+            int location = s->locate(key);
+            if (location >= 0)
+                s->active = location;
+            else if (!alternatives.empty()) {
+                // The selected location disappeared. Keep the skill in view if a copy remains.
+                auto it = std::find_if(visible.begin(), visible.end(), [&](int index) {
+                    return std::any_of(alternatives.begin(), alternatives.end(),
+                                       [&](const S &k) { return db.all[index].locate(k) >= 0; });
+                });
+                if (it != visible.end())
+                    setIndex(int(it - visible.begin()));
+            }
+        }
         if (added || changed || removed) {
             S update;
             if (added)
@@ -464,14 +506,17 @@ struct View {
             if (y >= top + listH())
                 break;
             Skill &s = db.all[visible[i]];
-            bool star = cfg.stars.count(s.key);
+            bool star = s.starred(cfg);
             R r = {L + 10, y + 1, M - 21, rowh - 3};
             if (i == current || hover == ROW + i)
                 c.box(r, 11, i == current ? t.sel : t.bg);
             c.tile(s, L + 22, y + 13, 39);
             c.text(s.title, {L + 74, y + 8, M - 112 - (s.change || s.cached() ? 32 : 0), 25}, 15, t.ink, 600);
             c.badge(s.app, L + 74, y + 37, 15);
-            c.text(s.id, {L + 94, y + 33, M - 126, 23}, 12, i == current ? t.blue : t.muted);
+            int badge = s.locations() > 1 ? 48 : 0;
+            c.text(s.id, {L + 94, y + 33, M - 126 - badge, 23}, 12, i == current ? t.blue : t.muted);
+            if (badge)
+                c.text(num(s.locations()) + L" 处", {D - 79, y + 33, 46, 23}, 11, t.muted, 500, DT_RIGHT);
             if (star)
                 c.icon(L"star", D - 37, y + 14, 14, 0xf1a923, 1.5, true);
             if (s.change)

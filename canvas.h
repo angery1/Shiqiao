@@ -184,6 +184,10 @@ struct Canvas {
     void text(const S &s, R r, int size, C col, int bold = 400, UINT align = 0, bool mono = false) {
         if (s.empty() || r.w <= 0 || r.h <= 0 || !touches(r))
             return;
+        // Consolas lacks CJK glyphs. Draw the entire mixed-script command with
+        // the same UI font as the skill name instead of relying on GDI font linking.
+        if (mono && std::any_of(s.begin(), s.end(), [](wchar_t ch) { return ch > 127; }))
+            mono = false;
         auto old = SelectObject(dc, fonts.get(p(size), bold, mono));
         SetTextColor(dc, cr(col));
         auto a = rc(r);

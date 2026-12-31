@@ -204,8 +204,8 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
         v.setIndex(id - ROW, false);
         if (!v.sel())
             return 0;
-        int n = pick(h, {v.cfg.stars.count(v.sel()->key) ? L"取消收藏" : L"加入收藏", L"更改分类…",
-                         L"个人备注…", L"", L"复制指令或名称", L"复制文件路径", L"查看原文", L"打开目录"});
+        int n = pick(h, {v.sel()->starred(v.cfg) ? L"取消收藏" : L"加入收藏", L"更改分类…", L"个人备注…", L"",
+                         L"复制指令或名称", L"复制文件路径", L"查看原文", L"打开目录"});
         const int ids[] = {FAV, CATEG, EDITNOTE, 0, COPYCMD, COPYLOC, RAW, LOCATION};
         if (n >= 0 && n < 8)
             v.command(ids[n]);
