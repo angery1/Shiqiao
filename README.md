@@ -1,88 +1,78 @@
-# 拾巧 · Shiqiao
+<h1 align="center">拾巧 · Shiqiao</h1>
 
-常常记得装过一个好用的技能，却想不起名字？在拾巧里搜“代码审查”“做演示”或其他用途，点开结果就能读说明、看原文、复制调用指令。
+<p align="center"><strong>记得用途，就能找到。</strong> 用中文搜索 Codex、Antigravity 和 Claude Code 里装过的 Skill。</p>
 
-**[下载 Windows x64 单文件版](https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe)**　·　[全部版本与校验文件](https://github.com/angery1/Shiqiao/releases)　·　[反馈问题](https://github.com/angery1/Shiqiao/issues)
+<p align="center">
+  <a href="https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe"><strong>下载 Windows 版</strong></a>
+  &nbsp; · &nbsp; <a href="https://angery1.github.io/Shiqiao/"><strong>观看 40 秒演示</strong></a>
+  &nbsp; · &nbsp; <a href="docs/guide.md">使用指南</a>
+  &nbsp; · &nbsp; <a href="https://github.com/angery1/Shiqiao/releases">版本记录</a>
+</p>
 
-![拾巧浅色界面，左边按应用和用途筛选，中间搜索技能，右边查看说明和备注](docs/light.png)
+[![拾巧 40 秒产品演示。Skill 太多？用中文搜。点击在线播放，含配乐及中文字幕](docs/cover.webp)](https://angery1.github.io/Shiqiao/)
 
-<details>
-<summary>查看深色外观</summary>
+<p align="center">
+  <a href="https://angery1.github.io/Shiqiao/#t=8">00:08 三款应用</a>
+  &nbsp; · &nbsp; <a href="https://angery1.github.io/Shiqiao/#t=14">00:14 中文搜索</a>
+  &nbsp; · &nbsp; <a href="https://angery1.github.io/Shiqiao/#t=24">00:24 分类与去重</a>
+  &nbsp; · &nbsp; <a href="https://github.com/angery1/Shiqiao/releases/download/v1.2.1/Shiqiao-demo-1440p.mp4">下载 2K 原片</a>
+</p>
 
-![拾巧深色界面](docs/dark.png)
+## 那个帮我读论文的 Skill，叫什么来着？
 
-</details>
+按 <kbd>Ctrl</kbd> + <kbd>K</kbd>，输入 **论文**。拾巧会找出匹配的技能，显示中文名、用途和来源。找到「研究论文分析」，按 <kbd>Enter</kbd>，就能复制原来的 `$workshop-fox` 指令。
 
-截图使用演示数据。拾巧只整理本机已有的技能，下载包不含示例技能。
+<a href="https://angery1.github.io/Shiqiao/#t=14">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/chinese.png">
+    <img src="docs/search.webp" alt="演示从输入论文、查看研究论文分析的中文简介，到复制 $workshop-fox 原始指令的过程" width="100%">
+  </picture>
+</a>
+
+<sub>视频和截图使用演示数据。拾巧只整理本机已有的技能，下载包不包含这些示例。</sub>
 
 ## 开始使用
 
-1. 把 `Shiqiao.exe` 放到自己有写入权限的本地文件夹，双击运行。适用于 Windows 10 / 11 x64，无需管理员权限、浏览器或额外运行库。
-2. 按 **Ctrl + K**，输入名字、用途、分类、备注或插件名。用空格分隔多个关键词。完整的中文名、英文名或调用指令优先于简介里的提及。同等匹配时沿用所选排序。点左侧应用名可以缩小范围。
-3. 选中技能，右边会显示简要说明、来源、更新时间和目录。点星标收藏，点“用途分类”修改或新建分类。点“我的备注”记下适用场景。
-4. 在 AI 工具里新建技能后，**下次打开自动重新扫描**。若窗口已经打开，按 **F5** 或再次双击程序。默认排序会把新发现和有变化的条目放在前面。
+1. **下载后双击。** 把 [`Shiqiao.exe`](https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe) 放在有写入权限的文件夹。Windows 10 / 11 x64，单文件免安装，v1.2.1 主程序仅 **614 KB**。
+2. **选应用，搜用途。** 可以搜中文、英文原名、分类和备注。点开结果查看原文、复制指令或打开目录。常用的技能按 <kbd>Ctrl</kbd> + <kbd>D</kbd> 收藏。
+3. **新装了技能？** 下次启动会自动扫描并标出变化。窗口开着时按 <kbd>F5</kbd> 刷新。自定义路径可以从左下角「目录」添加。
 
-同一个应用中，如果个人目录或项目目录里的技能标识相同，拾巧会核对说明、脚本、资源等文件。完全相同的副本只显示一条，列表标明位置数量。点右侧 **技能来源** 可切换目录，查看原文、更新时间或复制对应路径。不同应用、内容有差异的同名技能，以及无法完整核对的副本仍会分开列出。为避免拖慢启动，核对会跳过链接和脱机占位文件，限制读取量，并忽略 Git 元数据和 Python 运行缓存。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dark.png">
+  <img src="docs/light.png" alt="拾巧的三栏界面，左边按应用和用途筛选，中间搜索技能，右边查看简介、来源和备注" width="100%">
+</picture>
 
-第一次启动建立基线，此后对比新增、变更和移出。整理操作只影响拾巧里的显示，原有技能文件始终保留。关闭窗口就结束进程，无常驻托盘或后台服务。
+## 整理技能时，原文件会怎样？
 
-| 按键 | 操作 |
+**原文件保留在原处。** 你看到的中文名、自己写的备注和分类都保存在拾巧里，复制时仍使用原始指令或名称。
+
+| 你遇到的情况 | 拾巧会怎么做 |
 | --- | --- |
-| Ctrl + K 或 Ctrl + F | 搜索 |
-| ↑ ↓、Page Up / Page Down | 切换技能、翻页 |
-| Enter | 复制指令或名称 |
-| 空格 | 列表聚焦时打开原文 |
-| Ctrl + D | 收藏或取消收藏 |
-| F2 / Ctrl + F2 | 修改中文名称 / 修改中文简介 |
-| F5 | 重新扫描 |
-| Esc | 退出原文、取消编辑、清空搜索或关闭窗口 |
+| 说明全是英文 | 根据名称和说明，在本机补上中文名、简介和分类。拿不准的会标「待核对」，可以查看原文再手动修改 |
+| 同一技能在两个位置 | 同一应用中标识和内容一致的副本只显示一条，点「技能来源」切换位置。跨应用或内容有差异的同名技能分开显示 |
+| 希望离线使用 | 搜索和中文整理都用本地数据，不调用模型，不上传技能内容。软件更新可单独关闭，关掉窗口即退出 |
 
-## 英文技能自动中文化
+[找不到刚装的技能](docs/guide.md#找不到新装的技能) · [快捷键](docs/guide.md#快捷键) · [备份与迁移](docs/guide.md#备份迁移与卸载) · [反馈问题](https://github.com/angery1/Shiqiao/issues)
 
-装好英文技能后，打开拾巧或按 **F5**。拾巧会读名称和功能说明，补上缺失的中文名称、中文简介，并按用途归类。搜索支持中英文，复制的仍是原始指令。比如下面这个技能原名是 `workshop-fox`，英文说明提到分析论文、比较方法和总结发现。现在搜“论文”就能找到它。
+<details>
+<summary><strong>软件更新与下载校验</strong></summary>
 
-![英文示例技能自动显示为研究论文分析，归入研究与数据，调用指令保持原样](docs/chinese.png)
+默认启动时会检查 GitHub Releases，有新版时校验签名、文件长度和 SHA-256，安装后下次打开生效。左下角下载箭头可手动检查或关闭自动更新。当前程序未使用 Windows Authenticode 证书签名。请从[发行页](https://github.com/angery1/Shiqiao/releases/latest)下载，按需查看 [校验方法](docs/releasing.md) 和 [网络与更新说明](docs/guide.md#网络与更新)。
 
-- **优先保留已有内容。** 技能自带的中文、已有的本地中文提示都会保留。点右侧详情顶部的中文显示菜单可以修改名称和简介，点“用途分类”可以调整归类。手动设置优先，刷新或重启也会保留。
-- **完全离线。** 拾巧用内置中英文词表识别技能的动作、对象、输入与输出，再组合成简短的中文说明。翻译和分类直接在主程序内完成，不调用本机模型或云端翻译服务，不上传技能内容。启动时检查软件更新是独立功能。
-- **可以核对和修改。** 规则能识别常见用途，但不保证逐句翻译准确。无法判断时，详情顶部会显示“待核对”，有原文时会附上节选。按 `F2` 修改名称，按 `Ctrl + F2` 修改简介。详情顶部的菜单可以恢复默认显示。
-- **升级后自动生效。** 从 v1.1 系列升级后，旧版模型设置和自动生成的缓存不再使用。重新扫描时按当前说明判断用途，原有收藏、备注、手动命名和分类继续保留。
+</details>
 
-## 去哪里找技能
+<details>
+<summary><strong>从源码构建</strong></summary>
 
-拾巧读取本机的 `SKILL.md` 和可选的 `agents/openai.yaml`。原文预览上限为 512 KiB，较长的文件可从“打开目录”查看。
-
-| 应用 | 主要位置 |
-| --- | --- |
-| Codex | `~/.codex/skills`、`~/.agents/skills`、内置技能和插件缓存，识别 `CODEX_HOME` 及配置中的启用状态 |
-| Antigravity | `~/.gemini/config`、`~/.gemini/antigravity*`、`~/.antigravity/skills` 下的技能、内置项与插件，读取常见的 `skills.json` 和 `plugins.json` 配置 |
-| Claude Code | `~/.claude/skills`、系统目录和插件安装记录，识别 `CLAUDE_CONFIG_DIR` 与已停用插件 |
-| 本地项目 | 已登记项目中的 `.agents`、`.agent`、`_agents`、`_agent`、`.codex` 和 `.claude` 等约定位置 |
-
-- 默认从三款应用的本地配置中找出已登记的项目，仅读取约定位置，不遍历整块硬盘。可从左下角“目录”关闭“自动识别本机历史项目”。
-- 项目没有登记、技能放在自建路径或使用特殊配置时，点“目录”添加一次项目根目录或具体技能目录。之后每次打开都会重读。移出清单不会删除文件。
-- “全部技能”按应用统计。共享目录可能在多个应用中出现。本机文件清单与某个具体会话实际加载的技能可能不同。未确认启用的扩展缓存和明确停用项单独显示，搜索全部技能时也可找到。
-- 扫描使用轻量解析器，覆盖常见的文本配置和标量、多行说明。为保持启动速度，技能目录默认向下检查 5 层，扫描预算约 8,000 个目录。复杂配置可直接添加其实际目录。
-
-## 软件更新和本地数据
-
-**技能清单刷新**与**拾巧版本升级**是两件独立的事。
-
-- 默认启动时在后台访问本仓库的 GitHub Releases，读取签名版本清单。发现更高版本时，校验 RSA-3072 签名、文件长度和 SHA-256，写入同目录并保留旧版备份。下次打开使用新版。离线时照常使用技能库。
-- 左下角的下载箭头可以手动检查版本，或关闭“启动时自动更新拾巧”。手动检查发现新版也会安装。首次下载请使用本仓库的发行页。程序未使用 Windows Authenticode 证书签名，应用内更新签名仅用于升级校验。
-- 没有账号、遥测或云端技能索引。检查更新的请求不携带技能名、文件路径、备注或本机配置。应用不会执行技能中的脚本。
-- 收藏、备注、分类、目录和偏好保存在 `%LOCALAPPDATA%\Shiqiao\library.tsv`。上次扫描的标识指纹在 `inventory.tsv`。如需自定义本地中文提示，可以在同目录创建 UTF-8 的 `labels.tsv`，每行以制表符分隔技能 ID、中文名、简短说明、分类编号（按侧栏顺序从 0 到 5）。技能自带的中文界面名优先。
-- 卸载时关闭窗口，删除程序和不再需要的旧版备份即可。保留上面的本地数据目录可在重新下载后继续使用收藏和备注。
-
-## 从源码构建
-
-在 Windows x64 上把 MinGW-w64 的 `g++` 和 `windres` 放入 PATH。在项目根目录打开 PowerShell。
+项目使用 C++17、Win32 和 GDI+。在 Windows x64 上把 MinGW-w64 的 `g++` 和 `windres` 加入 PATH，在项目根目录打开 PowerShell。
 
 ```powershell
 .\Build.ps1 -Probe
 python -X utf8 .\tests.py -v
 ```
 
-应用用 C++17、Win32 和 GDI+ 编写。构建脚本生成图标、资源与独立的 `Shiqiao.exe`。可选的测试使用 Python 3 标准库和临时用户目录。直接运行 `probe.exe` 会在本机打印技能名和路径，传入 `--details` 还可检查中文简介、分类及生成来源。通过 `--find "会议任务清单"` 可检查匹配结果和顺序。反馈问题时请先脱敏。
+构建会生成图标、资源和独立的 `Shiqiao.exe`。测试使用 Python 3 标准库和临时用户目录。直接运行 `probe.exe` 会显示本机技能名和路径。`--details` 可检查中文简介、分类及来源，`--find "会议任务清单"` 可检查匹配顺序。反馈问题前请去除个人信息。
 
 [维护与版本校验](docs/releasing.md)
+
+</details>
