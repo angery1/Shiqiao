@@ -2,67 +2,278 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#080b12">
-  <title>拾巧 · 用中文找回装过的 Skill</title>
-  <meta name="description" content="只记得「读论文」，忘了 Skill 的英文名？用 40 秒看拾巧如何在 Codex、Antigravity 和 Claude Code 里找到它，读中文简介，再复制原始指令。">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f6f9ff">
+  <meta name="color-scheme" content="light">
+  <title>拾巧 Shiqiao · 用中文找回装过的 Skill</title>
+  <meta name="description" content="拾巧是 Windows 上的本地 AI 技能库。用中文搜索 Codex、Antigravity 和 Claude Code 里装过的技能，查看中文简介，一键复制原指令。离线整理，无需模型，关闭即退出。">
   <link rel="canonical" href="https://angery1.github.io/Shiqiao/">
-  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="preload" href="media/display.woff" as="font" type="font/woff" crossorigin>
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="拾巧 Shiqiao">
   <meta property="og:title" content="拾巧 · 记得用途，就能找到。">
-  <meta property="og:description" content="用中文搜索 Codex、Antigravity 和 Claude Code 里装过的 Skill。40 秒完整演示。">
-  <meta property="og:image" content="https://angery1.github.io/Shiqiao/share.jpg">
+  <meta property="og:description" content="一个窗口，用中文搜索 Codex、Antigravity 和 Claude Code 里的本地技能。">
+  <meta property="og:image" content="https://angery1.github.io/Shiqiao/media/shiqiao.jpg">
+  <meta property="og:image:alt" content="拾巧的蓝色叠层图标和三枚应用键帽。用中文找回装过的技能。">
+  <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:url" content="https://angery1.github.io/Shiqiao/">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="player.js?v=2"></script>
+  <meta name="twitter:image:alt" content="拾巧 Shiqiao · 记得用途，就能找到。">
+  <meta name="twitter:image" content="https://angery1.github.io/Shiqiao/media/shiqiao.jpg">
+  <link rel="stylesheet" href="style.css?v=3">
+  <noscript><style>.menu,.switcher,.shot span{display:none}.shot{pointer-events:none}.offline{margin-top:24px;width:100%}</style></noscript>
+  <script defer src="examples.js"></script>
+  <script defer src="main.js?v=3"></script>
+  <script defer src="player.js?v=3"></script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"拾巧 Shiqiao","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11 (x64)","softwareVersion":"1.2.1","url":"https://angery1.github.io/Shiqiao/","installUrl":"https://github.com/angery1/Shiqiao/releases/latest","downloadUrl":"https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe","image":"https://angery1.github.io/Shiqiao/media/shiqiao.jpg","description":"用中文查找 Codex、Antigravity 和 Claude Code 的本地技能，查看用途、整理分类和复制指令。","inLanguage":"zh-CN"}
+  </script>
 </head>
 <body>
-  <main>
-    <header>
-      <a class="brand" href="https://github.com/angery1/Shiqiao" aria-label="拾巧 GitHub 项目首页">
-        <img src="icon.png" width="38" height="38" alt="">
-        <h1>拾巧</h1><span>Shiqiao</span>
-      </a>
-      <nav aria-label="项目链接">
-        <a class="github" href="https://github.com/angery1/Shiqiao#readme">GitHub
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
-        </a>
-        <a class="download" href="https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载 Windows 版
-        </a>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <svg class="sprite" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="az" x2=".7" y2="1"><stop stop-color="#43cfff"/><stop offset="1" stop-color="#2656f7"/></linearGradient></defs>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12H20 M13 5l7 7-7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5 M4 16v5h16v-5"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 8h18 M3 16h18"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 4v16M5 11l7-7 7 7"/></symbol>
+    <symbol id="i-below" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 15.2-4.5L21 8m0-5v5h-5M21 14a9 9 0 0 1-15.2 4.5L3 16m0 5v-5h5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3.1 6.51 7.05 1.03-5.08 4.97 1.21 7.04-6.28-3.32-6.28 3.32 1.21-7.04-5.08-4.97L8.9 8.51Z"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2.6-10-1.8v14C6 17.4 9 18 12 20c3-2 6-2.6 10-1.8v-14C18 3.4 15 4 12 6v14"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13.3A9.2 9.2 0 1 1 10.7 3a7.8 7.8 0 0 0 10.3 10.3Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.4 10 18 20 6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.4 20 5v7c0 5-4 8-8 10-4-2-8-5-8-10V5Z M8.8 11.8l2.2 2.3 4.4-4.6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M5 21V3h9l5 5v13H5ZM14 3v6h5M9 13h6m-6 4h5"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M3 21l5-1 13-13-4-4L4 16Z M14 6l4 4"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4 18q-1 3 2 3h12q3 0 2-3L14 9V3M7 14h10"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 1q3-2 7 0t7 0v9q-4 2-7 0t-7 0"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20v-6m5 6V7m6 13V3m5 17V10"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><path d="M3 18V6q0-2 2-2h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2ZM3 17l9-9 9 9M6.8 8h.2"/></symbol>
+    <symbol id="i-slides" viewBox="0 0 24 24"><path d="M2 4h20M4 4v13h16V4M8 22l4-5 4 5M8 12l3-3 3 2 3-3"/></symbol>
+    <symbol id="i-tool" viewBox="0 0 24 24"><path d="M5 18h.1m4.6.3L20 8a3 3 0 0 0-4-4L3.7 16.3a3 3 0 0 0 4 4L10 18Z"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18H6a4.5 4.5 0 0 1-.5-9 6.2 6.2 0 0 1 12.2-1A5 5 0 0 1 18 18h-1M12 12v10m-3-7 3-3 3 3"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><g fill="currentColor" stroke="none" transform="scale(1.5)"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></g></symbol>
+    <symbol id="i-tiles" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="2" y="2" width="8.8" height="8.8" rx="2.6"/><rect x="2" y="13" width="8.8" height="8.8" rx="2.6"/><rect x="13" y="2" width="8.8" height="8.8" rx="2.6"/><rect x="13" y="13" width="8.8" height="8.8" rx="2.6"/></g></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M1 1h10v10H1zm12 0h10v10H13zM1 13h10v10H1zm12 0h10v10H13z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path fill="currentColor" stroke="none" d="M9.5 7.8a.65.65 0 0 1 1-.52l6.03 4.12a.7.7 0 0 1 0 1.15l-6.03 4.12a.65.65 0 0 1-1-.52Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2 2m11.6 11.6 2 2M4.2 19.8l2-2M17.8 6.2l2-2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9q2 0 2 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="7.2"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><ellipse cx="12" cy="12" rx="4.3" ry="9.3"/><path d="M3 12h18"/></symbol>
+    <symbol id="i-codex" viewBox="0 0 24 24"><path d="M2 13C1 10 3 7 6 7C8 0 18 2 19 8C25 9 24 20 18 21H7C2 21 1 16 2 13Z" stroke="none" fill="url(#az)"/><path d="m7 10 3 3-3 3m6 0h4" stroke="#fff"/></symbol>
+    <symbol id="i-ag" viewBox="0 0 24 24"><g stroke-width="3.8"><path stroke="#278afa" d="M3 19C8 19 8 5 12 5"/><path stroke="#20b77d" d="M12 5c3 0 3 6 5 9"/><path stroke="#ffb332" d="m17 14 2 4"/><path stroke="#f15935" d="m19 18 2 1"/></g></symbol>
+    <symbol id="i-claude" viewBox="0 0 24 24"><g stroke="#ea7250" stroke-width="2.2"><path transform="rotate(5 12 12)" d="M12 12v-9.4"/><path transform="rotate(35 12 12)" d="M12 12v-10.15"/><path transform="rotate(65 12 12)" d="M12 12v-10.9"/><path transform="rotate(95 12 12)" d="M12 12v-9.4"/><path transform="rotate(125 12 12)" d="M12 12v-10.15"/><path transform="rotate(155 12 12)" d="M12 12v-10.9"/><path transform="rotate(185 12 12)" d="M12 12v-9.4"/><path transform="rotate(215 12 12)" d="M12 12v-10.15"/><path transform="rotate(245 12 12)" d="M12 12v-10.9"/><path transform="rotate(275 12 12)" d="M12 12v-9.4"/><path transform="rotate(305 12 12)" d="M12 12v-10.15"/><path transform="rotate(335 12 12)" d="M12 12v-10.9"/></g></symbol>
+  </svg>
+  <header id="bar">
+    <div class="wrap bar">
+      <a class="brand" href="#home" aria-label="拾巧首页"><img src="icon.png" width="38" height="38" alt="">拾巧<span>Shiqiao</span></a>
+      <nav class="links" id="links" aria-label="页面导航">
+        <a href="#try">在线体验</a>
+        <a href="#features">软件特点</a>
+        <a href="#faq">常见问题</a>
+        <a href="https://github.com/angery1/Shiqiao/blob/main/docs/guide.md" rel="noopener" target="_blank">使用指南 <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>
       </nav>
-    </header>
-    <section class="stage" aria-label="拾巧产品演示，时长 40 秒">
-      <video playsinline controls preload="metadata" poster="poster.webp" width="1920" height="1080" aria-label="拾巧演示视频，带配乐和片内中文字" aria-describedby="movie-note">
+      <div class="bar-end">
+        <a class="repo" href="https://github.com/angery1/Shiqiao" target="_blank" rel="noopener" aria-label="GitHub 项目主页"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
+        <a class="quick" href="https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe">下载 <svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <button class="menu" aria-controls="links" aria-expanded="false" aria-label="打开导航"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg><svg class="ic" aria-hidden="true"><use href="#i-cross"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <section id="home" class="hero" aria-labelledby="title">
+      <div class="wrap intro">
+        <div class="lead">
+          <a class="edition" href="https://github.com/angery1/Shiqiao/releases/tag/v1.2.1" target="_blank" rel="noopener">
+            <span>v1.2.1</span> 相同技能副本，合并显示 <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg>
+          </a>
+          <h1 id="title">记得用途，<br><span>就能找到。</span></h1>
+          <p>用中文搜索 <strong>Codex</strong>、<strong>Antigravity</strong> 和 <strong>Claude&nbsp;Code</strong><br class="lead-break"> 里装过的技能，看懂用途，一键复制原指令。</p>
+          <div class="actions">
+            <a class="primary" href="https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe"><svg class="ic" aria-hidden="true"><use href="#i-windows"/></svg> 下载 Windows 版</a>
+            <a class="watch" href="demo.mp4" data-movie aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> 观看演示 <time datetime="PT40S">00:40</time></a>
+          </div>
+          <p class="system">Windows 10 / 11 x64<i></i>614 KB<i></i>单文件免安装</p>
+        </div>
+        <div class="sculpt" role="group" aria-label="按应用浏览示例技能">
+          <div class="tracks" aria-hidden="true">
+            <b class="ellipse e1"></b><b class="ellipse e2"></b><b class="ellipse e3"></b>
+            <i class="pin p1"></i><i class="pin p2"></i><i class="pin p3"></i><i class="pin p4"></i>
+          </div>
+          <div class="reflection" aria-hidden="true"></div>
+          <div class="float large"><img src="media/stack.webp" srcset="media/stack-small.webp 800w, media/stack.webp 1380w" sizes="(max-width: 700px) 66vw, (max-width: 1220px) 39vw, 520px" width="1380" height="1380" alt="由蓝色玻璃层叠而成的拾巧图标" fetchpriority="high"></div>
+          <a class="float cap c1" data-app="0" href="#try" aria-label="试用搜索 Codex 示例技能"><img src="media/codex.webp" width="440" height="440" alt=""><span>Codex <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+          <a class="float cap c2" data-app="1" href="#try" aria-label="试用搜索 Antigravity 示例技能"><img src="media/antigravity.webp" width="440" height="440" alt=""><span>Antigravity <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+          <a class="float cap c3" data-app="2" href="#try" aria-label="试用搜索 Claude Code 示例技能"><img src="media/claude.webp" width="440" height="440" alt=""><span>Claude Code <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+        </div>
+      </div>
+      <a class="explore" href="#try" aria-label="向下浏览在线体验"><svg class="ic" aria-hidden="true"><use href="#i-below"/></svg></a>
+    </section>
+    <section id="try" class="lab" aria-labelledby="try-title">
+      <div class="wrap">
+        <div class="intro-title">
+          <div class="eyebrow">在线体验</div>
+          <h2 id="try-title">忘了名字？<span>搜用途。</span></h2>
+          <p>试着输入「论文」，看看拾巧怎么找到那个英文名的技能。</p>
+        </div>
+        <div class="trial" hidden>
+          <div class="prompts" role="group" aria-label="示例搜索">
+            <div class="queries">
+              <button data-query="论文">论文</button>
+              <button data-query="PPT">PPT</button>
+              <button data-query="代码审查">代码审查</button>
+              <button data-query="会议">会议</button>
+            </div>
+            <button class="rescan" id="simulate" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> <span>模拟发现新技能</span></button>
+          </div>
+          <div class="panel-wrap">
+            <div class="panel">
+              <aside class="rail" aria-label="技能筛选">
+                <div class="app-title"><img src="icon.png" alt="" width="27" height="27">拾巧</div>
+                <div class="filters">
+                  <button data-filter="all" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-tiles"/></svg><span>全部技能</span><small></small></button>
+                  <button data-filter="stars" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span>我的收藏</span><small></small></button>
+                  <p>应用</p>
+                  <button data-filter="0" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-codex"/></svg><span>Codex</span><small></small></button>
+                  <button data-filter="1" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-ag"/></svg><span>Antigravity</span><small></small></button>
+                  <button data-filter="2" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-claude"/></svg><span>Claude Code</span><small></small></button>
+                </div>
+                <p class="group-label">分类</p>
+                <div class="groups" role="group" aria-label="按用途筛选"></div>
+              </aside>
+              <div class="finder">
+                <div class="field">
+                  <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+                  <input id="search" aria-keyshortcuts="Control+k Meta+k" aria-controls="rows" aria-label="搜索示例技能" type="text" autocomplete="off" spellcheck="false" placeholder="试试搜索「论文」" value="" maxlength="80" enterkeyhint="search">
+                  <button id="clear" aria-label="清空搜索"><svg class="ic" aria-hidden="true"><use href="#i-cross"/></svg></button>
+                  <kbd>Ctrl K</kbd>
+                </div>
+                <select id="compact" aria-label="选择应用或分类"></select>
+                <div class="found"><strong id="hits" role="status"></strong><button id="reset">重置</button></div>
+                <div id="rows" role="group" aria-label="匹配的技能"></div>
+                <div class="nothing" hidden><b>没有匹配的示例</b><span>试试更短的关键词，或查看全部示例。</span><button>查看全部</button></div>
+              </div>
+              <article class="inspector" aria-label="示例技能详情">
+                <div class="subtop"><span class="lang"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg> 中文显示</span><button id="star" aria-label="收藏此技能" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button></div>
+                <div id="detail"></div>
+                <div class="tools">
+                  <button id="copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>复制指令</span></button>
+                  <button id="original" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>查看原文</span></button>
+                </div>
+                <div id="copyFallback" hidden>请手动复制 <input id="fallback" readonly aria-label="技能原始名称或指令"></div>
+                <dl id="info"></dl>
+                <p id="msg" role="status" aria-live="polite"></p>
+                <p class="hints"><kbd>↑</kbd> <kbd>↓</kbd> 选择技能 <kbd>Enter</kbd> 复制</p>
+              </article>
+            </div>
+          </div>
+          <div class="demo-caption"><span><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg> 网页仅使用示例数据，不会读取你的电脑。</span><button class="plain" data-show="light" aria-haspopup="dialog">查看实机界面 <svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg></button></div>
+        </div>
+        <noscript><p>开启 JavaScript 即可操作 32 条演示数据。你也可以<a href="demo.mp4">观看视频</a>。</p><img class="offline" width="1288" height="845" src="media/light.webp" loading="lazy" alt="拾巧真实浅色界面"></noscript>
+      </div>
+    </section>
+    <section id="features" class="features" aria-labelledby="features-title">
+      <div class="wrap feature-body">
+        <div class="features-text">
+          <div class="eyebrow">轻量 · 本地</div>
+          <h2 id="features-title">只有 <span>614 <em>KB</em></span>。</h2>
+          <p>一个 Windows 程序，下载后双击就能用。<br>用完关掉，进程随之退出。</p>
+          <div class="points">
+            <div><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><div><h3>英文技能，中文看懂</h3><p>内置词表和规则补全中文名、简介和分类。离线可用，不需要 AI 模型。</p></div></div>
+            <div><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><div><h3>新装的技能，启动就能看到</h3><p>每次打开自动扫描。窗口开着时按 <kbd>F5</kbd>，即可查看新增和变化的技能。</p></div></div>
+            <div><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><div><h3>合并显示，保留每个位置</h3><p>同一应用里完全相同的副本只显示一条。原文件留在原处，点「技能来源」就能切换。</p></div></div>
+          </div>
+        </div>
+        <div class="preview">
+          <div class="aura" aria-hidden="true"></div>
+          <button class="shot" data-show="dark" aria-haspopup="dialog" aria-label="放大查看拾巧实机界面">
+            <img src="media/dark.webp" width="1288" height="845" loading="lazy" alt="拾巧深色实机界面，展示技能来源、中文说明与收藏">
+            <span><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg></span>
+          </button>
+          <div class="switcher" role="group" aria-label="选择实机界面外观">
+            <button data-theme="light" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg> 浅色</button>
+            <button data-theme="dark" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg> 深色</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="faq" class="questions wrap" aria-labelledby="faq-title">
+      <div>
+        <h2 id="faq-title">常见问题</h2>
+        <a href="https://github.com/angery1/Shiqiao/blob/main/docs/guide.md" target="_blank" rel="noopener" class="plain">阅读完整指南 <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="answers">
+        <details><summary>拾巧能管理哪些应用的技能？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>支持 Codex、Antigravity 和 Claude Code。拾巧读取本机已有的 SKILL.md 和相关配置，还能通过左下角「目录」加入自定义位置。可用技能以对应应用实际加载的内容为准，安装包不含演示技能。</p></details>
+        <details><summary>我的技能和备注会上传到哪里？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>技能内容、收藏和备注都留在本机。中文整理无需联网，程序不会执行技能脚本。默认启动时会向 GitHub 检查软件更新，请求不带技能内容，可在左下角的下载菜单里关闭。</p></details>
+        <details><summary>新装的技能没出现，怎么办？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>先按 <kbd>F5</kbd> 刷新，切回「全部技能」，清空筛选后用原名搜索。如果技能在自建目录里，点左下角「目录」添加该路径。以后每次打开都会重新扫描。</p></details>
+        <details><summary>中文显示会改动原来的指令吗？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>不会。中文名称和简介仅供查找与阅读，复制时仍然使用原始指令或名称。遇到标有「待核对」的说明，可以先查看原文，按 <kbd>F2</kbd> 改名，按 <kbd>Ctrl</kbd> + <kbd>F2</kbd> 调整简介。</p></details>
+        <details><summary>需要安装吗？支持哪些系统？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>支持 Windows 10 和 11 的 x64 版本。将 Shiqiao.exe 保存到有写入权限的本地文件夹，双击即可运行。程序目前没有 Windows Authenticode 证书签名，请从<a href="https://github.com/angery1/Shiqiao/releases/latest">官方发行页</a>下载并按需<a href="https://github.com/angery1/Shiqiao/blob/main/docs/releasing.md">核对文件</a>。</p></details>
+      </div>
+    </section>
+    <section class="get" aria-labelledby="get-title">
+      <div class="wrap">
+        <div class="get-keys" aria-hidden="true"><img loading="lazy" src="media/ctrl.webp" width="440" height="440" alt=""><img loading="lazy" src="media/k.webp" width="440" height="440" alt=""></div>
+        <h2 id="get-title">把装过的技能，<span>找回来。</span></h2>
+        <div class="actions">
+          <a class="primary" href="https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe"><svg class="ic" aria-hidden="true"><use href="#i-windows"/></svg> 下载 Windows 版</a>
+          <a class="plain" href="https://github.com/angery1/Shiqiao/releases/latest">版本说明与校验 <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a href="#home" class="brand"><img src="icon.png" alt="" width="26" height="26">拾巧<span>Shiqiao</span></a>
+      <nav aria-label="页尾导航">
+        <a href="https://github.com/angery1/Shiqiao">GitHub</a>
+        <a href="https://github.com/angery1/Shiqiao/issues">反馈问题</a>
+        <a href="https://github.com/angery1/Shiqiao/releases">历史版本</a>
+        <a class="back" href="#home" aria-label="回到顶部"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></a>
+      </nav>
+    </div>
+  </footer>
+  <dialog id="gallery" aria-label="拾巧实机界面">
+    <div class="dialog-bar"><strong>实机界面</strong><div class="switcher" role="group" aria-label="界面外观">
+      <button data-theme="light" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg> 浅色</button><button data-theme="dark" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg> 深色</button>
+    </div><button class="close" aria-label="关闭预览"><svg class="ic" aria-hidden="true"><use href="#i-cross"/></svg></button></div>
+    <div class="zoomed"><button id="zoom" aria-pressed="false" aria-label="放大实机界面"><img src="media/dark.webp" loading="lazy" alt="拾巧实机界面" width="1288" height="845"></button></div>
+    <p class="zoom-hint">点按图片放大</p>
+  </dialog>
+  <dialog id="movie" aria-label="拾巧产品演示">
+    <div class="dialog-bar">
+      <strong>拾巧 · 产品演示</strong>
+      <a href="https://github.com/angery1/Shiqiao/releases/download/v1.2.1/Shiqiao-demo-1440p.mp4"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg> 2K 原片</a>
+      <button class="close" aria-label="关闭视频"><svg class="ic" aria-hidden="true"><use href="#i-cross"/></svg></button>
+    </div>
+    <div class="stage">
+      <video playsinline controls preload="none" width="1920" height="1080" aria-label="拾巧演示视频，含音乐及中文字幕">
         <source src="demo.mp4" type="video/mp4">
         <track kind="captions" label="简体中文" srclang="zh-CN" src="zh.vtt">
-        <a href="demo.mp4">直接打开演示视频</a>
+        <a href="demo.mp4">在浏览器中打开演示视频</a>
       </video>
-      <button hidden id="play" aria-label="播放 40 秒演示">
-        <svg class="triangle" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5q0-5 5-2l18 10q5 3 0 6L10 29q-5 3-5-2Z"/></svg>
-        <span>播放演示</span><time datetime="PT40S">00:40</time>
-      </button>
-    </section>
-    <div hidden id="problem" role="status">视频未能载入。可<a href="demo.mp4">直接打开 MP4</a> 或 <a href="https://github.com/angery1/Shiqiao/releases/download/v1.2.1/Shiqiao-demo-1440p.mp4">在 GitHub 下载原片</a>。</div>
-    <nav class="chapters" aria-label="选择演示章节">
-      <a href="demo.mp4#t=0" data-time="0" aria-current="true"><time>00:00</time><span>忘了技能名？</span></a>
-      <a href="demo.mp4#t=8" data-time="8"><time>00:08</time><span>三个应用，一起看</span></a>
-      <a href="demo.mp4#t=14" data-time="14"><time>00:14</time><span>中文搜索，复制指令</span></a>
-      <a href="demo.mp4#t=24" data-time="24"><time>00:24</time><span>新技能与相同副本</span></a>
-      <a href="demo.mp4#t=31" data-time="31"><time>00:31</time><span>614 KB，关闭即退出</span></a>
+      <button hidden id="play" aria-label="播放 40 秒演示"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>播放演示</span><time datetime="PT40S">00:40</time></button>
+    </div>
+    <div hidden id="problem" role="status">加载遇到问题，可以<a href="demo.mp4">直接打开视频</a>。</div>
+    <nav class="chapters" aria-label="演示章节">
+      <a href="demo.mp4#t=0" data-time="0" data-short="开场" aria-current="true"><time>00:00</time><span>忘了技能名？</span></a>
+      <a href="demo.mp4#t=8" data-time="8" data-short="应用"><time>00:08</time><span>三个应用</span></a>
+      <a href="demo.mp4#t=14" data-time="14" data-short="搜索"><time>00:14</time><span>中文搜索</span></a>
+      <a href="demo.mp4#t=24" data-time="24" data-short="去重"><time>00:24</time><span>分类与去重</span></a>
+      <a href="demo.mp4#t=31" data-time="31" data-short="退出"><time>00:31</time><span>关闭即退出</span></a>
     </nav>
-    <footer>
-      <p id="movie-note">拾巧 v1.2.1 · Windows 10 / 11 x64<span> · 示例技能仅用于演示</span></p>
-      <div>
-        <a href="https://github.com/angery1/Shiqiao/blob/main/docs/guide.md">使用指南</a>
-        <a href="https://github.com/angery1/Shiqiao/releases/download/v1.2.1/Shiqiao-demo-1440p.mp4">下载原片 <span>1440p</span></a>
-      </div>
-    </footer>
-  </main>
+  </dialog>
 </body>
 </html>
