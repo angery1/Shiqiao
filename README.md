@@ -3,13 +3,15 @@
 <p align="center"><strong>记得用途，就能找到。</strong> 用中文搜索 Codex、Antigravity 和 Claude Code 里装过的 Skill。</p>
 
 <p align="center">
-  <a href="https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe"><strong>下载 Windows 版</strong></a>
-  &nbsp; · &nbsp; <a href="https://angery1.github.io/Shiqiao/"><strong>观看 40 秒演示</strong></a>
+  <a href="https://angery1.github.io/Shiqiao/"><strong>产品官网</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe"><strong>下载 Windows 版</strong></a>
+  &nbsp; · &nbsp; <a href="https://angery1.github.io/Shiqiao/#video"><strong>观看 40 秒演示</strong></a>
+  &nbsp; · &nbsp; <a href="https://angery1.github.io/Shiqiao/#try">在线体验</a>
   &nbsp; · &nbsp; <a href="docs/guide.md">使用指南</a>
   &nbsp; · &nbsp; <a href="https://github.com/angery1/Shiqiao/releases">版本记录</a>
 </p>
 
-[![拾巧 40 秒产品演示。Skill 太多？用中文搜。点击在线播放，含配乐及中文字幕](docs/cover.webp)](https://angery1.github.io/Shiqiao/)
+[![拾巧 40 秒产品演示。Skill 太多？用中文搜。点击在线播放，含配乐及中文字幕](docs/cover.webp)](https://angery1.github.io/Shiqiao/#video)
 
 <p align="center">
   <a href="https://angery1.github.io/Shiqiao/#t=8">00:08 三款应用</a>
