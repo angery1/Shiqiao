@@ -58,7 +58,11 @@ static void setup(HWND h) {
                              GetModuleHandleW(nullptr), nullptr);
     v.setTheme();
     v.arrange();
+    if (!SkillUpdates::recover(parent(v.cfg.file) + L"\\skill-data"))
+        v.flash(L"有一次更新未完成，请检查备份目录");
     v.refresh(true);
+    if (v.cfg.skillCheck)
+        SetTimer(h, 2, 1500, nullptr);
 }
 static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
     auto mx = v.dip(GET_X_LPARAM(l)), my = v.dip(GET_Y_LPARAM(l));
@@ -105,6 +109,8 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
             if (r)
                 return HTRIGHT;
         }
+        if (v.checks.open && x >= v.L && y < 46)
+            return v.hit(x, y) ? HTCLIENT : HTCAPTION;
         if (x >= v.D && y < 43 && v.hit(x, y) == CHINESE)
             return HTCLIENT;
         if ((x < v.L && y < 65) || (x >= v.D && y < 43 && x < v.W - 124) || (x >= v.L && x < v.D && y < 14))
@@ -173,10 +179,10 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
         if (!v.modal)
             SetFocus(h);
         SetCapture(h);
-        if (v.pressed == SCROLLLIST || v.pressed == SCROLLSIDE || v.pressed == SCROLLDETAIL) {
+        if (v.pressed == SCROLLLIST || v.pressed == SCROLLSIDE || v.pressed == SCROLLDETAIL || v.pressed == CHECKSCROLL) {
             v.drag = v.pressed;
             v.startDrag = my;
-            v.dragValue = v.drag == SCROLLLIST ? v.offset : v.drag == SCROLLSIDE ? v.sideY : v.infoY;
+            v.dragValue = v.drag == CHECKSCROLL ? v.checks.scroll : v.drag == SCROLLLIST ? v.offset : v.drag == SCROLLSIDE ? v.sideY : v.infoY;
         }
         v.redraw();
         return 0;
@@ -194,7 +200,7 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
         v.pressed = v.drag = 0;
         return 0;
     case WM_RBUTTONUP: {
-        if (v.modal)
+        if (v.modal || v.checks.open)
             return 0;
         int id = v.hit(mx, my);
         if (id < ROW)
@@ -205,9 +211,10 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
         if (!v.sel())
             return 0;
         int n = pick(h, {v.sel()->starred(v.cfg) ? L"取消收藏" : L"加入收藏", L"更改分类…", L"个人备注…", L"",
-                         L"复制指令或名称", L"复制文件路径", L"查看原文", L"打开目录"});
-        const int ids[] = {FAV, CATEG, EDITNOTE, 0, COPYCMD, COPYLOC, RAW, LOCATION};
-        if (n >= 0 && n < 8)
+                         L"复制指令或名称", L"复制文件路径", L"查看原文", L"打开目录",
+                         v.sel()->cached() ? L"" : L"检查这项技能的更新…"});
+        const int ids[] = {FAV, CATEG, EDITNOTE, 0, COPYCMD, COPYLOC, RAW, LOCATION, CHECKFROMROW};
+        if (n >= 0 && n < 9)
             v.command(ids[n]);
         return 0;
     }
@@ -231,20 +238,37 @@ static LRESULT CALLBACK wnd(HWND h, UINT msg, WPARAM w, LPARAM l) {
         v.setHover(NONE);
         return 0;
     case WM_TIMER:
+        if (w == 2) {
+            KillTimer(h, 2);
+            v.kickoff();
+        }
         if (w == 1) {
             KillTimer(h, 1);
             v.tip.clear();
             v.redraw();
         }
         return 0;
+    case SkillUpdates::appliedMessage:
+        v.gotInstall();
+        return 0;
+    case SkillUpdates::message:
+        v.gotChecks();
+        return 0;
     case Updates::message:
         if (auto result = Updates::completed.exchange(nullptr))
             v.gotUpdate(result);
         return 0;
     case WM_CLOSE:
+        if (v.checks.deployment) {
+            v.closing = true;
+            v.checks.deployment->cancel = true;
+            ShowWindow(h, SW_HIDE);
+            return 0;
+        }
         DestroyWindow(h);
         return 0;
     case WM_DESTROY:
+        v.checks.discard();
         Canvas::clearSprites();
         DeleteObject(v.paperBrush);
         DeleteObject(v.searchBrush);
@@ -304,7 +328,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int show) {
             bool ctrl = GetKeyState(VK_CONTROL) < 0;
             int k = (int)m.wParam;
             bool global =
-                (k == VK_ESCAPE || k == VK_F5 || k == VK_F2 || (ctrl && (k == 'K' || k == 'F' || k == 'D')));
+                (k == VK_ESCAPE || k == VK_F5 || k == VK_F2 || (ctrl && (k == 'K' || k == 'F' || k == 'D' || k == 'U')));
             if (v.modal) {
                 if (k == VK_ESCAPE || k == VK_RETURN) {
                     v.key(k, ctrl);
@@ -313,7 +337,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR, int show) {
             } else if (global || m.hwnd == h ||
                        (m.hwnd == v.edit &&
                         (k == VK_RETURN || k == VK_UP || k == VK_DOWN || k == VK_PRIOR || k == VK_NEXT))) {
-                if (m.hwnd == h && !ctrl && (k == VK_OEM_2 || (k >= L'0' && k <= L'Z'))) {
+                if (!v.checks.open && m.hwnd == h && !ctrl && (k == VK_OEM_2 || (k >= L'0' && k <= L'Z'))) {
                     SetFocus(v.edit);
                     if (k != VK_OEM_2) {
                         m.hwnd = v.edit;

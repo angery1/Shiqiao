@@ -11,7 +11,7 @@ try {
  }
  & windres 'app.rc' '-O' 'coff' '-o' 'app.o'
  if($LASTEXITCODE){throw 'Resource compilation failed'}
- & g++ @flags '-municode' '-mwindows' 'main.cpp' 'app.o' '-o' 'Shiqiao.exe' '-lgdiplus' '-lgdi32' '-lole32' '-lshell32' '-luuid' '-lcomctl32' '-ldwmapi' '-lwinhttp' '-lbcrypt'
+ & g++ @flags '-municode' '-mwindows' 'main.cpp' 'app.o' '-o' 'Shiqiao.exe' '-lgdiplus' '-lgdi32' '-lole32' '-lshell32' '-luuid' '-lcomctl32' '-ldwmapi' '-lwinhttp' '-lbcrypt' '-lz'
  if($LASTEXITCODE){throw 'Compilation failed'}
  if($Probe){
   & g++ @flags '-municode' 'probe.cpp' '-o' 'probe.exe'

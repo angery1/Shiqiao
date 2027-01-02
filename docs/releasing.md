@@ -14,15 +14,16 @@ g++ -std=c++17 -Os -s -static verify.cpp -o verify.exe -lbcrypt -lwinhttp
 ## 发布新版本
 
 1. 统一修改 `update.h` 的版本宏、`app.rc` 的数字和字符串版本，以及 `app.manifest` 的版本字段。检查版本号单调递增。
-2. 在干净目录执行 `Build.ps1 -Probe` 和 `python -X utf8 tests.py -v`。用临时用户目录检查新建、修改、删除、收藏和重新打开。
+2. 在干净目录执行 `Build.ps1 -Probe` 和 `python -X utf8 tests.py -v`，再运行 `python -X utf8 tests_updates.py`。用临时用户目录检查新建、修改、删除、收藏和重新打开。
 3. 在持有对应 Windows 用户签名密钥的本机运行下方命令，替换示例版本号。签名脚本核对已有公钥与文件版本，拒绝不匹配的密钥。
 
 ```powershell
-powershell.exe -NoProfile -File .\Sign.ps1 -Version 1.2.1
+powershell.exe -NoProfile -File .\Sign.ps1 -Version 1.3.0
 ```
 
 4. 按上节验证文件，把对应源码提交到主分支。创建指向该提交的草稿 Release，标签为 `v版本号`，附件必须包括原名 `Shiqiao.exe` 和 `Shiqiao.update`。确认附件与本地哈希一致后发布为最新稳定版。
 5. 使用隔离的旧版测试副本检查实际下载、升级和备份，重新打开并核对新版哈希。不要重新打包或替换已签名的程序。
+6. 检查 `https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.update` 已指向新版本，再核对其指定的 `/releases/download/v版本号/Shiqiao.exe`。请保留这两个文件名和标签格式，旧版程序依赖这些地址。
 
 ## 密钥与分支
 

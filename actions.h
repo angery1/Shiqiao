@@ -21,6 +21,7 @@ inline int pick(HWND win, const V &rows, int checked = -1) {
     return id - 1;
 }
 #include "language_ui.h"
+#include "skill_actions.h"
 void View::copy(const S &s) {
     if (s.empty() || !OpenClipboard(win)) {
         flash(L"剪贴板暂时不可用");
@@ -185,8 +186,12 @@ void View::popFolder() {
 void View::command(int a) {
     if (!a)
         return;
-    if (modal && a != SAVEEDIT && a != CANCELEDIT && a != CLOSE)
+    if (modal && a != SAVEEDIT && a != CANCELEDIT && a != CLOSE && a != CHECKRESET && a != CHECKSKIP)
         return;
+    if ((modal == 5 && a != CLOSE) || (a >= CHECKHUB && a < NAV) || a >= CHECKROW) {
+        checkCommand(a);
+        return;
+    }
     if (inRaw && a != BACK && a != COPYLOC && a != MINIM && a != MAXIM && a != CLOSE && a != THEME)
         toggleRaw();
     if (a >= ROW) {
@@ -194,6 +199,8 @@ void View::command(int a) {
         return;
     }
     if (a >= NAV) {
+        if (checks.open)
+            showChecks(false);
         changeFilter(a - NAV);
         return;
     }
@@ -233,11 +240,14 @@ void View::command(int a) {
         break;
     }
     case MANAGE:
-        popFolder();
+        if (checks.deployment)
+            flash(L"更新完成后可管理目录");
+        else
+            popFolder();
         break;
     case UPDATES: {
-        V options = {L"检查更新    ·    v" + wide(SHIQIAO_VERSION), L"启动时自动更新拾巧", L"",
-                     L"GitHub 主页", L"使用说明与快捷键"};
+        V options = {L"检查拾巧软件更新    ·    v" + wide(SHIQIAO_VERSION), L"启动时自动更新拾巧", L"",
+                     L"GitHub 主页", L"使用说明与快捷键", L"", L"技能更新…    Ctrl+U"};
         int c = pick(win, options, cfg.autoUpdate ? 1 : -1);
         if (c == 0)
             checkForUpdates(true);
@@ -250,6 +260,8 @@ void View::command(int a) {
             ShellExecuteW(win, L"open", Updates::fullUrl().c_str(), nullptr, nullptr, SW_SHOW);
         if (c == 4)
             command(HELP);
+        if (c == 6)
+            command(CHECKHUB);
         break;
     }
     case REFRESH:
@@ -351,7 +363,7 @@ void View::command(int a) {
                 L"用户、项目及插件安装记录\n\n扩展缓存单独显示，文件存在不代表当前会话启用。\n添加项目后会扫"
                 L"描其 .agents、.agent、.claude 等技能目录。\n移出清单只取消扫描，不删除文件。\n\nCtrl + K  "
                 L"搜索      ↑ ↓  选择      Enter  复制指令\nCtrl + D  收藏      F5  刷新      Esc  "
-                L"返回或退出\n\n所有整理记录仅保存在本机。关闭窗口后完全退出。";
+                L"返回或退出\nCtrl + U  技能更新与来源管理\n\n所有整理记录仅保存在本机。关闭窗口后完全退出。";
         if (db.errors)
             msg += L"\n本次有 " + num(db.errors) + L" 项路径不可读或超出扫描范围。";
         MessageBoxW(win, msg.c_str(), L"拾巧    ·    扫描与使用", MB_OK);
@@ -365,6 +377,14 @@ void View::key(int k, bool ctrl) {
             command(CANCELEDIT);
         if (k == VK_RETURN)
             command(SAVEEDIT);
+        return;
+    }
+    if (checks.open) {
+        checkKey(k,ctrl);
+        return;
+    }
+    if (ctrl && k == 'U') {
+        command(CHECKHUB);
         return;
     }
     if (k == VK_ESCAPE) {
@@ -416,6 +436,12 @@ void View::key(int k, bool ctrl) {
 void View::wheel(int x, int delta) {
     if (modal)
         return;
+    if (checks.open && x >= L) {
+        checks.scroll = std::clamp(checks.scroll - delta * checks.step * 2 / 120, 0, checks.maximum(H));
+        setHover(NONE);
+        redrawScrollArea(CHECKSCROLL);
+        return;
+    }
     int old = sideY + offset + infoY;
     if (x < L)
         sideY = std::clamp(sideY - delta * 72 / 120, 0, sideMax);
@@ -429,9 +455,9 @@ void View::wheel(int x, int delta) {
     }
 }
 void View::scrollTo(int y) {
-    int &value = drag == SCROLLSIDE ? sideY : drag == SCROLLLIST ? offset : infoY;
-    int maximum = drag == SCROLLSIDE ? sideMax : drag == SCROLLLIST ? listMax() : infoMax;
-    int h = drag == SCROLLSIDE ? H - 140 : drag == SCROLLLIST ? listH() - 2 : H - 51;
+    int &value = drag == CHECKSCROLL ? checks.scroll : drag == SCROLLSIDE ? sideY : drag == SCROLLLIST ? offset : infoY;
+    int maximum = drag == CHECKSCROLL ? checks.maximum(H) : drag == SCROLLSIDE ? sideMax : drag == SCROLLLIST ? listMax() : infoMax;
+    int h = drag == CHECKSCROLL ? checks.height(H) - 2 : drag == SCROLLSIDE ? H - 140 : drag == SCROLLLIST ? listH() - 2 : H - 51;
     int hh = std::max(28, h * h / std::max(1, h + maximum));
     int next =
         std::clamp(dragValue + int((double)(y - startDrag) * maximum / std::max(1, h - hh)), 0, maximum);

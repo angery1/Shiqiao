@@ -15,6 +15,7 @@ struct Settings {
     std::vector<Root> paths;
     int order = 0;
     bool dark = false, autoUpdate = true, checkProjects = true;
+    bool skillCheck = true, skillAuto = false;
     Settings() {
         S base = env(L"LOCALAPPDATA") + L"\\Shiqiao";
         file = base + L"\\library.tsv";
@@ -30,6 +31,10 @@ struct Settings {
                 dark = (t[1] == L"1");
             if (t[0] == L"update")
                 autoUpdate = (t[1] == L"1");
+            if (t[0] == L"skillCheck")
+                skillCheck = t[1] == L"1";
+            if (t[0] == L"skillAuto")
+                skillAuto = t[1] == L"1";
             if (t[0] == L"projects")
                 checkProjects = (t[1] == L"1");
             if (t[0] == L"order")
@@ -51,6 +56,7 @@ struct Settings {
     bool save() {
         S d = L"order\t" + num(order) + L"\ndark\t" + num(dark) + L"\n";
         d += L"update\t" + num(autoUpdate) + L"\nprojects\t" + num(checkProjects) + L"\n";
+        d += L"skillCheck\t" + num(skillCheck) + L"\nskillAuto\t" + num(skillAuto) + L"\n";
         for (auto &it : names)
             d += L"zhTitle\t" + it.first + L"\t" + flat(it.second) + L"\n";
         for (auto &it : summaries)

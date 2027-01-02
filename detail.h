@@ -157,15 +157,21 @@ void View::paint(HDC screen, RECT damage) {
         hits.clear();
         c.block({0, 0, W + 2, H + 2}, t.canvas);
         sidebar(c);
-        listing(c);
-        detail(c);
+        if (checks.open)
+            checkPage(c);
+        else {
+            listing(c);
+            detail(c);
+        }
         if (!tip.empty()) {
             int width = std::min(B - 36, c.length(tip, 13, 500) + 48), left = D + (B - width) / 2;
             c.box({left, H - 58, width, 38}, 18, cfg.dark ? 0xf4f6fe : 0x272b35);
             c.text(tip, {left + 10, H - 58, width - 20, 38}, 13, cfg.dark ? 0x202227 : 0xffffff, 500,
                    DT_CENTER);
         }
-        if (modal) {
+        if (modal == 5)
+            checkModal(c);
+        else if (modal) {
             SolidBrush b(Color(68, 18, 28, 47));
             c.g.FillRectangle(&b, 0, 0, r.right, r.bottom);
             int x = W / 2 - 185, y = H / 2 - 98;

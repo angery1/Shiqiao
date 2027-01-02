@@ -1,7 +1,7 @@
 #pragma once
 #include "scan.h"
 #include "canvas.h"
-#include "update.h"
+#include "skill_board.h"
 #include <windowsx.h>
 #include <commctrl.h>
 enum Action {
@@ -36,8 +36,31 @@ enum Action {
     CHINESE,
     EDITNAME,
     EDITSUMMARY,
+    CHECKHUB,
+    CHECKBACK,
+    CHECKALL,
+    CHECKONE,
+    CHECKLINK,
+    CHECKOPEN,
+    CHECKFROMROW,
+    CHECKDIFF,
+    CHECKSCROLL,
+    CHECKSKILL,
+    CHECKRESET,
+    CHECKSKIP,
+    CHECKMODE,
+    CHECKSELECT,
+    CHECKINSTALL,
+    CHECKINSTALLONE,
+    CHECKUNDO,
+    CHECKTRUST,
+    CHECKMANAGED,
+    CHECKMORE,
+    CHECKTAB = 60,
     NAV = 100,
-    ROW = 10000
+    ROW = 10000,
+    CHECKROW = 1000000,
+    CHECKBOXROW = 2000000
 };
 const V sortNames = {L"最近更新", L"名称排序", L"应用排序"};
 const V topNames = {L"全部技能", L"个人技能", L"我的收藏", L"扩展缓存"};
@@ -178,6 +201,18 @@ struct View {
     Theme t;
     Settings cfg;
     Library db;
+    SkillUpdates::Board checks;
+    void checkPage(Canvas &c);
+    void checkModal(Canvas &c);
+    void showChecks(bool show, const S &key = {});
+    void checkCommand(int a);
+    void gotChecks();
+    void kickoff();
+    void installChecks(bool all, bool rollback, bool unattended);
+    void gotInstall();
+    void checkMode();
+    bool closing = false;
+    void checkKey(int k, bool ctrl);
     void languageMenu();
     HBRUSH searchBrush = nullptr, paperBrush = nullptr;
     int p(int v) const { return lroundf(v * zoom); }
@@ -208,7 +243,9 @@ struct View {
         }
     }
     void redrawScrollArea(int which) {
-        if (which == SCROLLLIST)
+        if (which == CHECKSCROLL)
+            redraw({L, checks.top, M, checks.height(H)});
+        else if (which == SCROLLLIST)
             redraw({L, top, M, listH()});
         else if (which == SCROLLSIDE)
             redraw({0, 70, L, H - 132});
@@ -222,7 +259,7 @@ struct View {
         return 0;
     }
     void hot(R r, int id) {
-        if (!modal || id == SAVEEDIT || id == CANCELEDIT || id == CLOSE)
+        if (!modal || id == SAVEEDIT || id == CANCELEDIT || id == CLOSE || id == CHECKRESET || id == CHECKSKIP)
             hits.push_back({r, id});
     }
     bool over(int a) { return hover == a || (pressed == a && a); }
@@ -308,6 +345,10 @@ struct View {
         redraw();
     }
     void refresh(bool silent = false) {
+        if (checks.deployment) {
+            flash(L"正在切换技能版本，请完成后再刷新");
+            return;
+        }
         auto key = sel() ? sel()->selected().key : L"";
         V alternatives;
         if (auto s = sel(); s && !s->copies.empty())
@@ -317,6 +358,12 @@ struct View {
         int prev = n[0];
         db.scan(cfg);
         detect();
+        if (checks.open)
+            checks.build(db, cfg, H);
+        else
+            checks.discard();
+        if (!silent && cfg.skillCheck)
+            SetTimer(win, 2, 800, nullptr);
         rebuild(key);
         if (auto s = sel(); s && !key.empty()) {
             int location = s->locate(key);
@@ -375,14 +422,19 @@ struct View {
             SendMessageW(h, WM_SETFONT, (WPARAM)fonts.get(p(h == raw ? 14 : 14)), FALSE);
         int cut = q.empty() && M >= 312 ? 121 : 101;
         MoveWindow(edit, p(L + 47), p(25), p(M - cut), p(23), TRUE);
-        MoveWindow(note, p(W / 2 - 155), p(H / 2 - 17), p(310), p(26), TRUE);
+        if (modal == 5)
+            MoveWindow(note, p(W / 2 - 218), p(H / 2 - 25), p(436), p(26), TRUE);
+        else
+            MoveWindow(note, p(W / 2 - 155), p(H / 2 - 17), p(310), p(26), TRUE);
         MoveWindow(raw, p(D + 23), p(89), p(B - 42), p(H - 108), TRUE);
         guide(UPDATES, {L - 86, H - 49, 34, 35}, L"软件更新与版本");
         guide(THEME, {L - 48, H - 49, 34, 35}, L"切换浅色或深色外观");
         guide(MANAGE, {12, H - 50, L - 103, 37}, L"管理项目与扫描目录");
         guide(REFRESH, {D - 45, H - 30, 28, 27}, L"重新扫描技能   F5");
         guide(CLOSE, {W - 42, 6, 34, 30}, L"关闭并退出   Alt+F4");
-        guide(FAV, {W - 65, 66, 43, 44}, L"收藏或取消收藏   Ctrl+D");
+        if (checks.open)
+            checks.reveal(H);
+        guide(FAV, checks.open ? R{} : R{W - 65, 66, 43, 44}, L"收藏或取消收藏   Ctrl+D");
         offset = std::clamp(offset, 0, listMax());
         redraw();
     }
@@ -421,8 +473,8 @@ struct View {
             y += h;
             if (y0 + h < 70 || y0 >= edge)
                 return;
-            bool sel = filter == f;
-            int a = NAV + f;
+            bool sel = f == -1 ? checks.open : (!checks.open && filter == f);
+            int a = f == -1 ? CHECKHUB : NAV + f;
             R r{12, y0, L - 24, h - 2};
             if (sel || over(a))
                 c.box(r, 8, sel ? t.side : t.hover);
@@ -434,7 +486,14 @@ struct View {
                 c.icon(ico, 22, y0 + (h - 20) / 2, 19, sel ? t.blue : col, 1.9f);
             c.text(title, {49, y0 - 1, L - (f < 7 ? 91 : 68), h}, L < 188 && f >= 4 && f <= 6 ? 13 : 14,
                    sel ? t.blue : t.detail, sel ? 650 : 450);
-            if (f < 7)
+            if (f == -1) {
+                if (checks.count[2]) {
+                    c.box({L - 50, y0 + 7, 28, 21}, 10, 0x126df0);
+                    c.text(num(checks.count[2]), {L - 50, y0 + 6, 28, 22}, 12, 0xffffff, 600, DT_CENTER);
+                } else
+                    c.text(checks.job ? L"…" : L"Ctrl U", {L - 71, y0 - 1, 46, h}, 11,
+                           sel ? t.blue : t.quiet, 450, DT_RIGHT);
+            } else if (f < 7)
                 c.text(num(n[f]), {L - 53, y0 - 1, 28, h}, 12, sel ? t.blue : t.muted, 450, DT_RIGHT);
             int a0 = std::max(y0, 70), b0 = std::min(y0 + h - 1, edge);
             if (a0 < b0)
@@ -448,6 +507,7 @@ struct View {
         nav(0, topNames[0], L"grid", t.blue);
         nav(1, topNames[1], L"user", t.muted);
         nav(2, topNames[2], L"star", 0xf0a420);
+        nav(-1, L"技能更新", L"refresh", t.blue);
         header(L"应用");
         for (int i = 0; i < 3; i++)
             nav(4 + i, appNames[i], L"", 0);
