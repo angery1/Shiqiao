@@ -1,0 +1,109 @@
+.updates {
+  background: radial-gradient(ellipse 46% 88% at 77% 50%, #d9e9ff 0%, #e9f2ff80 63%, transparent 100%),
+              linear-gradient(120deg,#f9fbff,#f0f5ff);
+  padding: clamp(82px,8.7vw,144px) 0;
+}
+.update-layout { display:grid; align-items:center; grid-template-columns: 38% 55%; justify-content:space-between }
+.update-story .eyebrow { display:flex; align-items:center; gap:12px }
+.update-story .eyebrow span { font:650 13px/1.7 "Segoe UI",sans-serif; color:var(--link); background:#dfebff; padding:0 9px; border-radius:8px; letter-spacing:0 }
+.update-story h2 { margin:0 0 26px -.035em; letter-spacing:-.04em }
+.update-story p { font-size:clamp(16px,1.24vw,18px); font-weight:470; line-height:1.8; color:var(--muted); max-width:25em; text-wrap:pretty }
+.update-story p + p { margin-top:12px }
+.update-story kbd { color:#243c68; border-color:#c7d3e7; background:#ffffffb0 }
+.update-story .plain { margin-top:22px; min-height:38px }
+.update-stage { position:relative; min-width:0 }
+.update-card, .update-fallback {
+  padding:clamp(20px,2.4vw,38px); background:#fff; border-radius:clamp(22px,2vw,32px);
+  box-shadow:0 32px 68px -30px #2452ae50,0 9px 18px -10px #2b498328,0 0 0 1px #2e51900a;
+}
+.update-top, .update-actions, #update-caption, .update-version, .update-row {display:flex; align-items:center}
+.update-top,.update-actions { justify-content:space-between; gap:12px }
+.update-top { margin-bottom:clamp(14px,1.7vw,25px) }
+.update-top strong {font-size:clamp(20px,1.65vw,25px); letter-spacing:-.035em}
+.update-top span { font-size:13px; color:#536684; background:#f1f5fb; border-radius:8px; padding:4px 10px; font-weight:550 }
+.update-rows { display:grid; gap:6px }
+.update-row {
+  padding:clamp(12px,1.15vw,18px) clamp(12px,1.35vw,20px); border-radius:15px; gap:clamp(9px,1vw,15px);
+  transition:background-color .25s ease,box-shadow .25s ease;
+}
+label.update-row { cursor:pointer; touch-action:manipulation }
+.update-row input { margin:0; width:19px; height:19px; flex:none; cursor:inherit; accent-color:var(--blue) }
+.update-row.is-picked { background:#eaf2ff; box-shadow:inset 0 0 0 1px #cddeff }
+.update-row .update-logo { width:clamp(25px,2vw,32px); height:clamp(25px,2vw,32px) }
+.update-name { flex:1; min-width:0; display:grid; gap:2px }
+.update-name strong { font-size:clamp(15px,1.2vw,18px); font-weight:650; letter-spacing:-.02em }
+.update-name small { color:var(--muted); font-size:13px }
+.update-version { gap:7px; white-space:nowrap; font-weight:500; font-variant-numeric:tabular-nums; font-size:clamp(14px,1.08vw,16px); color:var(--muted) }
+.update-version .ic { width:13px; height:13px }
+.update-version b { color:var(--link); font-weight:650 }
+.update-locked > .ic:first-child { width:19px; height:20px; color:#815825 }
+.update-skip { color:#91510e; font-size:13px; font-weight:560; background:#fff4e1; padding:3px 9px; border-radius:7px }
+.update-actions { border-top:1px solid var(--hairline); padding-top:clamp(16px,1.7vw,25px); margin-top:clamp(12px,1.2vw,19px) }
+#update-action { min-height:46px; font-size:15px; color:white; background:var(--blue); border-radius:13px; padding:0 21px; font-weight:600; min-width:9.5em; flex:none; text-align:center }
+#update-status { font-size:14px; color:var(--muted) }
+#update-caption { justify-content:center; margin:19px 0 0; font-size:13px; color:#4f627e; gap:6px }
+.finished .update-row { cursor:default }
+.finished .update-row.is-installed { background:#e6f8f3; box-shadow:inset 0 0 0 1px #bee9df }
+.is-installed input:disabled { appearance:none; border-radius:5px; background:#087761; display:grid; place-content:center }
+.is-installed input:disabled::before { content:""; width:9px; height:5px; border:solid white; border-width:0 0 2px 2px; transform:translateY(-1px) rotate(-45deg) }
+.is-installed .update-version b, .finished #update-status { color:#086750 }
+.is-installed .update-version::before { content:"已更新"; color:#086750; font-size:13px }
+.finished #update-action { color:var(--link); background:#eaf2ff }
+@media (hover:hover) {
+  .update-card:not(.finished) label.update-row:not(.is-picked):hover { background:#f4f7fc }
+  #update-action:enabled:hover { box-shadow:0 4px 15px #1257db33; transform:translateY(-2px) }
+}
+@media (min-width:741px) and (max-width:960px) {
+  .links { gap:15px }
+  #bar .wrap { width:94% }
+}
+@media (max-width:1080px) {
+  .update-layout { grid-template-columns:36% 60%; width:91% }
+  .update-row { gap:10px; padding:13px 12px }
+  .update-story p { font-size:16px }
+}
+@media (max-width:900px) {
+  .update-layout { width:88%; max-width:600px; display:block }
+  .update-story h2 br { display:none }
+  .update-story { margin-bottom:25px }
+  .update-story h2 { margin-bottom:18px }
+  .update-story .plain { margin-top:14px }
+  .update-story p { max-width:none }
+  .update-card { padding:26px }
+  .update-row { padding:16px; gap:14px }
+  .update-name strong { font-size:16px }
+}
+@media (max-width:550px) {
+  .updates { padding:62px 0 58px }
+  .update-layout { width:90% }
+  .update-story h2 { font-size:clamp(27px,8.5vw,40px) }
+  .update-story p { font-size:15px; line-height:1.75 }
+  .update-story .eyebrow { margin-bottom:12px }
+  .update-story .plain { font-size:15px }
+  .update-card { padding:18px 12px 14px }
+  .update-top { padding:0 5px }
+  .update-name strong { font-size:15px }
+  .update-name small, .update-top span, #update-caption { font-size:12px }
+  .update-row { gap:9px; padding:12px 10px; border-radius:12px; display:grid; grid-template-columns:18px 22px 1fr auto; grid-template-rows:auto auto; row-gap:3px }
+  .update-row > input, .update-locked > .ic:first-child { width:18px; height:18px; grid-column:1; grid-row:1 / 3 }
+  .update-row .update-logo { width:22px; height:22px; grid-column:2; grid-row:1 / 3 }
+  .update-name { display:contents }
+  .update-name strong { grid-column:3 / 5; grid-row:1 }
+  .update-name small { grid-column:3; grid-row:2 }
+  .update-version,.update-skip { grid-column:4; grid-row:2; font-size:12px; justify-self:end; gap:4px }
+  .update-skip { padding:0 5px }
+  .is-installed .update-version::before { font-size:12px }
+  .update-actions { padding:14px 4px 0; gap:8px }
+  #update-action { font-size:14px; min-width:8em; padding:0 12px; min-height:44px }
+  #update-status { font-size:12px; text-wrap:balance }
+}
+@media (max-width:365px) {
+  .update-row { padding:10px 7px; gap:6px; row-gap:3px }
+  .update-actions { flex-direction:column }
+  #update-action { width:100% }
+  #update-caption { font-size:11px }
+}
+@media (prefers-reduced-motion:reduce) {
+  .update-row, #update-action { transition:none }
+  #update-action:enabled:hover { transform:none }
+}

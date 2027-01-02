@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f6f9ff">
   <meta name="color-scheme" content="light">
-  <title>拾巧 Shiqiao · 用中文找回装过的 Skill</title>
-  <meta name="description" content="拾巧是 Windows 上的本地 AI 技能库。用中文搜索 Codex、Antigravity 和 Claude Code 里装过的技能，查看中文简介，一键复制原指令。离线整理，无需模型，关闭即退出。">
+  <title>拾巧 Shiqiao · 用中文找回装过的 Skill，按需更新</title>
+  <meta name="description" content="拾巧是 Windows 上的本地 AI 技能库。用中文搜索 Codex、Antigravity 和 Claude Code 里装过的技能，离线生成中文简介，一键复制原指令。检查公开 GitHub 来源，勾选更新、授权自动更新或回退旧版。">
   <link rel="canonical" href="https://angery1.github.io/Shiqiao/">
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="apple-touch-icon" href="icon.png">
@@ -15,7 +15,7 @@
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="拾巧 Shiqiao">
   <meta property="og:title" content="拾巧 · 记得用途，就能找到。">
-  <meta property="og:description" content="一个窗口，用中文搜索 Codex、Antigravity 和 Claude Code 里的本地技能。">
+  <meta property="og:description" content="在一个窗口用中文搜索 Codex、Antigravity 和 Claude Code 的技能。v1.3.0 支持按需更新、自动备份和回退。">
   <meta property="og:image" content="https://angery1.github.io/Shiqiao/media/shiqiao.jpg">
   <meta property="og:image:alt" content="拾巧的蓝色叠层图标和三枚应用键帽。用中文找回装过的技能。">
   <meta property="og:image:type" content="image/jpeg">
@@ -26,12 +26,14 @@
   <meta name="twitter:image:alt" content="拾巧 Shiqiao · 记得用途，就能找到。">
   <meta name="twitter:image" content="https://angery1.github.io/Shiqiao/media/shiqiao.jpg">
   <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="updates.css?v=130">
   <noscript><style>.menu,.switcher,.shot span{display:none}.shot{pointer-events:none}.offline{margin-top:24px;width:100%}</style></noscript>
   <script defer src="examples.js"></script>
   <script defer src="main.js?v=3"></script>
   <script defer src="player.js?v=3"></script>
+  <script defer src="updates.js?v=130"></script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"拾巧 Shiqiao","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11 (x64)","softwareVersion":"1.2.1","url":"https://angery1.github.io/Shiqiao/","installUrl":"https://github.com/angery1/Shiqiao/releases/latest","downloadUrl":"https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe","image":"https://angery1.github.io/Shiqiao/media/shiqiao.jpg","description":"用中文查找 Codex、Antigravity 和 Claude Code 的本地技能，查看用途、整理分类和复制指令。","inLanguage":"zh-CN"}
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"拾巧 Shiqiao","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11 (x64)","softwareVersion":"1.3.0","fileSize":"860 KB","releaseNotes":"https://github.com/angery1/Shiqiao/releases/tag/v1.3.0","url":"https://angery1.github.io/Shiqiao/","installUrl":"https://github.com/angery1/Shiqiao/releases/latest","downloadUrl":"https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe","image":"https://angery1.github.io/Shiqiao/media/shiqiao.jpg","description":"用中文查找 Codex、Antigravity 和 Claude Code 的本地技能，查看用途、按需更新和回退旧版。","inLanguage":"zh-CN"}
   </script>
 </head>
 <body>
@@ -83,6 +85,7 @@
       <nav class="links" id="links" aria-label="页面导航">
         <a href="#try">在线体验</a>
         <a href="#features">软件特点</a>
+        <a href="#updates">技能更新</a>
         <a href="#faq">常见问题</a>
         <a href="https://github.com/angery1/Shiqiao/blob/main/docs/guide.md" rel="noopener" target="_blank">使用指南 <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>
       </nav>
@@ -97,8 +100,8 @@
     <section id="home" class="hero" aria-labelledby="title">
       <div class="wrap intro">
         <div class="lead">
-          <a class="edition" href="https://github.com/angery1/Shiqiao/releases/tag/v1.2.1" target="_blank" rel="noopener">
-            <span>v1.2.1</span> 相同技能副本，合并显示 <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg>
+          <a class="edition" href="#updates">
+            <span>v1.3.0</span> 技能按需更新，支持回退 <svg class="ic" aria-hidden="true"><use href="#i-right"/></svg>
           </a>
           <h1 id="title">记得用途，<br><span>就能找到。</span></h1>
           <p>用中文搜索 <strong>Codex</strong>、<strong>Antigravity</strong> 和 <strong>Claude&nbsp;Code</strong><br class="lead-break"> 里装过的技能，看懂用途，一键复制原指令。</p>
@@ -106,7 +109,7 @@
             <a class="primary" href="https://github.com/angery1/Shiqiao/releases/latest/download/Shiqiao.exe"><svg class="ic" aria-hidden="true"><use href="#i-windows"/></svg> 下载 Windows 版</a>
             <a class="watch" href="demo.mp4" data-movie aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg> 观看演示 <time datetime="PT40S">00:40</time></a>
           </div>
-          <p class="system">Windows 10 / 11 x64<i></i>614 KB<i></i>单文件免安装</p>
+          <p class="system">Windows 10 / 11 x64<i></i>860 KB<i></i>单文件免安装</p>
         </div>
         <div class="sculpt" role="group" aria-label="按应用浏览示例技能">
           <div class="tracks" aria-hidden="true">
@@ -189,7 +192,7 @@
       <div class="wrap feature-body">
         <div class="features-text">
           <div class="eyebrow">轻量 · 本地</div>
-          <h2 id="features-title">只有 <span>614 <em>KB</em></span>。</h2>
+          <h2 id="features-title">只有 <span>860 <em>KB</em></span>。</h2>
           <p>一个 Windows 程序，下载后双击就能用。<br>用完关掉，进程随之退出。</p>
           <div class="points">
             <div><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><div><h3>英文技能，中文看懂</h3><p>内置词表和规则补全中文名、简介和分类。离线可用，不需要 AI 模型。</p></div></div>
@@ -210,6 +213,48 @@
         </div>
       </div>
     </section>
+    <section id="updates" class="updates" aria-labelledby="updates-title">
+      <div class="wrap update-layout">
+        <div class="update-story">
+          <div class="eyebrow">技能更新 <span>v1.3.0</span></div>
+          <h2 id="updates-title">更新哪些，<br><span>你来选。</span></h2>
+          <p>打开拾巧，按 <kbd>Ctrl</kbd> + <kbd>U</kbd> 查看哪些技能有了新版。勾选几项一起更新，或单独授权你信任的来源自动更新。</p>
+          <p>拾巧会跳过你改动过的技能。更新前先备份，用不惯就回退到上个版本。</p>
+          <a class="plain" href="https://github.com/angery1/Shiqiao/releases/tag/v1.3.0" target="_blank" rel="noopener">查看 v1.3.0 更新说明 <svg class="ic" aria-hidden="true"><use href="#i-out"/></svg></a>
+        </div>
+        <div class="update-stage">
+          <div class="update-card" role="group" aria-label="试试勾选、更新和回退示例技能" aria-describedby="update-caption" hidden>
+            <div class="update-top"><strong>技能更新</strong><span>交互演示</span></div>
+            <div class="update-rows">
+              <label class="update-row">
+                <input type="checkbox" checked aria-label="选择研究论文分析">
+                <svg class="ic update-logo" aria-hidden="true"><use href="#i-codex"/></svg>
+                <span class="update-name"><strong>研究论文分析</strong><small>Codex</small></span>
+                <span class="update-version"><span>1.6.0</span><svg class="ic" aria-label="更新至"><use href="#i-right"/></svg><b>1.8.0</b></span>
+              </label>
+              <label class="update-row">
+                <input type="checkbox" aria-label="选择 PDF 转 Markdown">
+                <svg class="ic update-logo" aria-hidden="true"><use href="#i-claude"/></svg>
+                <span class="update-name"><strong>PDF 转 Markdown</strong><small>Claude Code</small></span>
+                <span class="update-version"><span>1.5.0</span><svg class="ic" aria-label="更新至"><use href="#i-right"/></svg><b>1.6.2</b></span>
+              </label>
+              <div class="update-row update-locked">
+                <svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>
+                <svg class="ic update-logo" aria-hidden="true"><use href="#i-ag"/></svg>
+                <span class="update-name"><strong>会议任务清单</strong><small>Antigravity</small></span>
+                <span class="update-skip">本机有改动</span>
+              </div>
+            </div>
+            <div class="update-actions">
+              <span id="update-status" role="status" aria-atomic="true"></span>
+              <button type="button" id="update-action"></button>
+            </div>
+          </div>
+          <noscript><div class="update-fallback">打开拾巧的「技能更新」，查看公开 GitHub 来源的变化。默认自动检查，安装前由你确认。</div></noscript>
+          <p id="update-caption"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg> 仅用示例演示，不会读写你的电脑。</p>
+        </div>
+      </div>
+    </section>
     <section id="faq" class="questions wrap" aria-labelledby="faq-title">
       <div>
         <h2 id="faq-title">常见问题</h2>
@@ -217,7 +262,9 @@
       </div>
       <div class="answers">
         <details><summary>拾巧能管理哪些应用的技能？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>支持 Codex、Antigravity 和 Claude Code。拾巧读取本机已有的 SKILL.md 和相关配置，还能通过左下角「目录」加入自定义位置。可用技能以对应应用实际加载的内容为准，安装包不含演示技能。</p></details>
-        <details><summary>我的技能和备注会上传到哪里？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>技能内容、收藏和备注都留在本机。中文整理无需联网，程序不会执行技能脚本。默认启动时会向 GitHub 检查软件更新，请求不带技能内容，可在左下角的下载菜单里关闭。</p></details>
+        <details><summary>已经装了旧版拾巧，如何升级？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>默认开启「启动时自动更新拾巧」。联网打开旧版，让拾巧完成下载和校验，关闭再打开即可。也可以点左下角的下载箭头手动检查。若无法连接 GitHub 或文件夹不可写，请关闭拾巧，从<a href="https://github.com/angery1/Shiqiao/releases/latest">官方发行页</a>获取 Shiqiao.exe，放到可写的本地目录。收藏和备注保存在当前用户的数据目录。</p></details>
+        <details><summary>拾巧会自动替换我的技能吗？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>默认只检查。拾巧按安装记录、锁文件、Git 来源或技能声明关联公开 GitHub 仓库，成功的检查结果可复用 24 小时。只有你确认更新，或开启自动更新并授权对应来源，才会替换技能。没有可核对的原版、存在冲突或由宿主管理时，拾巧会保留文件并提示下一步。<a href="https://github.com/angery1/Shiqiao/blob/main/docs/guide.md#技能更新">了解检查范围与回退方法</a></p></details>
+        <details><summary>我的技能和备注会上传到哪里？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>技能内容、收藏和备注都留在本机。中文整理无需联网。检查技能更新会向 GitHub 请求关联的公开仓库、分支和文件路径，不上传本机路径或技能正文。要完全离线，可在「技能更新」中选择「仅手动检查」，再从左下角下载菜单关闭软件自动更新。</p></details>
         <details><summary>新装的技能没出现，怎么办？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>先按 <kbd>F5</kbd> 刷新，切回「全部技能」，清空筛选后用原名搜索。如果技能在自建目录里，点左下角「目录」添加该路径。以后每次打开都会重新扫描。</p></details>
         <details><summary>中文显示会改动原来的指令吗？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>不会。中文名称和简介仅供查找与阅读，复制时仍然使用原始指令或名称。遇到标有「待核对」的说明，可以先查看原文，按 <kbd>F2</kbd> 改名，按 <kbd>Ctrl</kbd> + <kbd>F2</kbd> 调整简介。</p></details>
         <details><summary>需要安装吗？支持哪些系统？ <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>支持 Windows 10 和 11 的 x64 版本。将 Shiqiao.exe 保存到有写入权限的本地文件夹，双击即可运行。程序目前没有 Windows Authenticode 证书签名，请从<a href="https://github.com/angery1/Shiqiao/releases/latest">官方发行页</a>下载并按需<a href="https://github.com/angery1/Shiqiao/blob/main/docs/releasing.md">核对文件</a>。</p></details>
